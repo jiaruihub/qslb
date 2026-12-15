@@ -1,0 +1,237 @@
+\section{Experimental Protocol}\label{app:experiments}
+
+\subsection{Instances and comparisons}
+
+Figure~\ref{fig:regret-comparison} compares PhasedBisection (PB) on the hypercube and PhasedDirectionRefinement (PDR) on the Euclidean ball with two classical policies, ESTC and Warm-PopArt. We draw $s$ distinct coordinates uniformly without replacement and assign independent uniform signs. We randomly permute the magnitudes
+\[
+  w_j=2^{-j/\max\{1,s-1\}},\qquad 0\le j<s,
+\]
+before assigning them to the support. We normalize $\theta$ to have $\ell_1$ norm one on the cube and $\ell_2$ norm one on the ball, rounding inward if needed. For $s>1$ the largest nonzero magnitude is twice the smallest. This family keeps the optimal mean reward fixed as $d$ and $s$ vary.
+
+For an action $x$, write $\mu=x^\top\theta$. The reward $Y$ takes values in $\{-2,2\}$, with
+\[
+  p_x=\Pr(Y=2\mid x)=(\mu+2)/4.
+\]
+Thus $\E[Y\mid x]=\mu$ and $\operatorname{Var}(Y\mid x)=4-\mu^2$. The public bounds on the absolute mean and standard deviation are $1$ and $\sigma=2$, respectively. PDR and the classical baselines receive the declared sparsity bound $s$. PB does not require it. The simulator keeps the parameter and support private. The classical policies observe sampled rewards. PB and PDR receive estimates from the coherent source described in Appendix~\ref{app:circuits}.
+
+Each study uses 30 trials per geometry and setting. In each trial the three methods share an instance and use separate decision and feedback streams. The main study fixes $(d,s)=(64,2)$. We vary $s$ over $1,2,4,8$ at $d=64$ and $d$ over $16,32,64,128,256$ at $s=2$. Within each geometry, the three samples at $(64,2)$ are independent. We report means and sample standard deviations separately for each group of 30 trials.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{Figures/figure-h1-aligned.pdf}
+\caption{PDR refinement on the ball at $d=64$ and $s=2$. Each point averages 30 trials. Shading extends one sample standard deviation on either side. Panel (b) averages the within-trial ratios of phase pseudo-regret to query count. Multipliers are geometric means of the six successive ratios of plotted means. Initialization and the unfinished phase $7$ are excluded here and included in the cumulative curves.}
+\label{fig:pdr-phases}
+\end{figure*}
+
+\subsection{Classical exploration and tuning}
+
+Both classical policies explore with independent actions $x=\xi a$, where $\xi$ is a uniform sign. On the cube, $a$ is a uniform row of a $d\times d$ Sylvester Hadamard matrix. All tested dimensions are powers of two. On the ball, $a$ is a uniform coordinate vector. Write $h=1$ on the cube and $h=d$ on the ball. The design second moment is $Q=\E[xx^\top]=I_d/h$. Below, $T=T_\star=10^{16}$ and all logarithms in the tuning rules are natural.
+
+\paragraph{ESTC.}
+Following \citet{HLW2020}, we use an exploration block of length
+\[
+ n_E=\left\lceil
+  \bigl(2\sigma^2s^2 h^2 T^2\log(2d)\bigr)^{1/3}
+ \right\rceil.
+\]
+With design matrix $X$ and reward vector $y$ from this block, we minimize
+\[
+ \frac{\|y-Xb\|_2^2}{n_E}+\lambda_E\|b\|_1,
+ \qquad \lambda_E=4\sigma\sqrt{\frac{\log d}{n_E}}.
+\]
+The fit uses the empirical Gram matrix. On the ball this gives coordinatewise soft thresholding. On the cube we use coordinate descent and verify a subgradient norm at most $10^{-3}\lambda_E$.
+
+\paragraph{Warm-PopArt ETC.}
+The Warm-PopArt curves use the two-block procedure of \citet{PopArt2022}. Each block has failure budget $\delta/2$ for $\delta=0.01$. Let $L=\log(4d/\delta)$ and set
+\[
+ n_W=\left\lceil 4\bigl(s^2\sigma^2 hT^2L\bigr)^{1/3}\right\rceil.
+\]
+The first block uses $\lfloor n_W/2\rfloor$ observations and the second uses the remainder. Given a pilot $b$, each observation contributes the vector
+\[
+ Z=b+Q^{-1}x(Y-x^\top b).
+\]
+The first block starts at $b=0$. Its thresholded estimate supplies the pilot for the second block. For a block of length $n$, take $v=h(r^2+\sigma^2)$ with $r=1$ in the first block and $r=\sigma$ in the second. In each coordinate $i$, solve the Catoni equation
+\[
+ \sum_{j=1}^{n}\psi\bigl(c(Z_{ji}-u)\bigr)=0,\qquad
+ c=\sqrt{\frac{2L(n-2L)}{n^2v}},
+\]
+where $\psi(z)=\operatorname{sign}(z)\log(1+|z|+z^2/2)$. Set $\lambda=2\sqrt{vL/n}$. We set the coordinate to zero if $|u|\le\lambda$. Otherwise, we bisect until the bracket lies outside $[-\lambda,\lambda]$ and has width at most $(\lambda-\sqrt{2vL/(n-2L)})/2$. We return its rounded midpoint after verifying the same bound on the absolute error.
+
+\paragraph{Simulation of exploration and commitment.}
+For each base row $a$, the transformed reward $\xi Y$ is conditionally independent of $\xi$ since
+$\Pr(\xi Y=2\mid a,\xi)=(a^\top\theta+2)/4$.
+We sample multinomial row counts and, conditional on them, independent binomial counts of positive signs and positive transformed rewards. The former determine exploration pseudo-regret and the latter, together with the row counts, determine both fits. Accumulating counts between observation times preserves the joint law without enumerating every play. Each play still costs one round. After fitting, both policies commit to the coordinatewise signs on the cube or to the normalized estimate on the ball. A zero coordinate has sign zero, and a zero vector on the ball gives the first coordinate vector.
+
+\subsection{Quantum requests and regret accounting}
+
+The adaptive studies sample the full ideal measurement distribution of bounded-reward quantum amplitude estimation (QAE), including its tails. Appendix~\ref{app:circuits} gives the planner and decoder. The simulator samples the phase bins directly, so the largest requests do not require explicit state vectors. PB and PDR use the same global $\delta$ as Warm-PopArt. Statistical operation $m$ receives $\delta/(2m^2)$, split among its constituent requests as in the algorithms. The expected-regret bounds use horizon-dependent confidence and padded query budgets. The experiments instead use fixed confidence and count the source calls of the implemented estimator.
+
+For $M$ phase bins and $R$ independent votes, a complete nontrivial request costs $R(2M-1)$ calls. Here $R$ denotes a vote count. A request with tolerance at least $2$ returns zero without a call by the known reward range. If the budget expires during a request, we charge all executed calls and deliver no estimate. For each segment of $q$ calls at $x$, including a final interrupted segment, we add $q(\mu^\star-x^\top\theta)$ to cumulative pseudo-regret, where $\mu^\star$ is the optimal mean for that draw.
+
+We record 146 prefixes of each run, including zero and all $m10^j\le T_\star$ for $m=1,\ldots,9$ and integers $j\ge0$. The policy always uses the original $T_\star$. Earlier points therefore describe the history of the same run. The growth references in the sweeps use the measured mean at the smallest abscissa $z_0$ times $f(z)/f(z_0)$. For PB and PDR, respectively, $f$ is $s^2$ and $s$ in the sparsity sweep, and $\log d$ and $\sqrt d$ in the dimension sweep. These curves isolate individual factors in the bounds. The finite grids at a single budget do not identify asymptotic exponents.
+
+\subsection{What accounts for the shapes of the curves?}
+
+In all 30 main cube trials, PB recovered the signed support in phase $k=3$, between queries $95{,}171{,}212$ and $108{,}872{,}380$. Later probes retained every correct sign and varied only coordinates with zero coefficient. Each such probe earned the optimal mean, explaining the plateau despite continued queries.
+
+On the ball, initialization contributed $7.645\times10^9$ of the $7.908\times10^9$ mean terminal pseudo-regret in the main study, or $96.69\%$ using unrounded means. Figure~\ref{fig:pdr-phases} separates the subsequent cost into query count and regret per query. A refinement phase includes detection, estimation of the incumbent value and coordinate refinement, often over several fixed-action stages. For trial $i$ and phase $k$, let $N_{ik}$ and $D_{ik}$ denote its calls and pseudo-regret. We average $N_{ik}$, $D_{ik}/N_{ik}$ and $D_{ik}$ separately over trials. For each resulting sequence $a_0,\ldots,a_6$, the displayed multiplier is $(a_6/a_0)^{1/6}$.
+
+Halving the refinement scale halves both the probe radius and the target coordinate error. Their product determines the mean precision required by a probe. Across the seven complete phases, the query multiplier was $4.013$ and the per-query regret multiplier was $0.250$. Phase regret consequently changed little, with multiplier $1.003$. The near cancellation describes refinement only. For example, initialization accounted for $97.46\%$ of the increase in mean terminal PDR regret from $d=16$ to $256$. Across all three studies, initialization identified the entire support in all 300 PDR runs. These instances leave the cost of discovering weak coordinates later in refinement untested.
+
+\section{Circuit Implementation and Noise}\label{app:circuits}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{Figures/figure-i1.pdf}
+\caption{Measured QAE phase bins for fixed binary reward means. The rows use $M=64$ and $128$ bins, with 14,000 and 30,000 votes per configuration, respectively. Symbols track the two most frequent bins at zero noise in each panel. Lines join discrete observed frequencies. The phase here is a quantum eigenphase, distinct from a bandit refinement phase.}
+\label{fig:qae-bins}
+\end{figure*}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Request $(\varepsilon,\alpha)$ & $(0.50, 0.10)$ & $(0.25, 0.01)$ \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Per vote}} \\
+Phase bins $M$ & 64 & 128 \\
+Total qubits & 7 & 8 \\
+Phase qubits & 6 & 7 \\
+Compiled depth & 2,190 & 4,374 \\
+RZ gates & 825 & 1,615 \\
+SX gates & 770 & 1,540 \\
+X gates & 253 & 509 \\
+CX gates & 417 & 813 \\
+Total basis gates & 2,265 & 4,477 \\
+Source calls $2M-1$ & 127 & 255 \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Per complete estimate}} \\
+Votes $R$ & 7 & 15 \\
+CX gates & 2,919 & 12,195 \\
+Total basis gates & 15,855 & 67,155 \\
+Source calls $R(2M-1)$ & 889 & 3,825 \\
+\bottomrule
+\end{tabular*}
+\caption{Logical resources for the binary reward source and QAE. Each complete estimate takes the median of $R$ votes. Depth is reported per vote and excludes measurement and reset.}
+\label{tab:qae-resources}
+\end{table}
+
+\subsection{A binary source and a complete QAE request}
+
+The simulator implements the binary reward source for a fixed classical action by a single-qubit rotation $A_x=R_y(2\varphi)$, where $\varphi=\arcsin\sqrt{p_x}$. Thus
+\[
+ A_x|0\rangle=\sqrt{1-p_x}\,|0\rangle+\sqrt{p_x}\,|1\rangle .
+\]
+The two basis states encode $-2$ and $2$. The environment sets the angle privately. The algorithm accesses the operation, its inverse and their controlled versions. This construction isolates the cost of estimating a binary mean. A simulator that computes a reward from a longer random seed would also have to implement the preparation and reversible arithmetic in Appendix~\ref{app:notation}.
+
+One vote uses phase estimation with $M=2^m$ bins \citep{Brassard2002}. After one preparation, each phase qubit $j=0,\ldots,m-1$ controls $2^j$ repetitions of $A_xZA_x^\dagger Z$, where $Z$ is the Pauli phase flip. Each repetition calls the controlled inverse and forward source once each. An inverse quantum Fourier transform followed by measurement gives a bin $b$, decoded as
+\[
+ V(b)=4\sin^2(\pi b/M)-2.
+\]
+The initial preparation and $M-1$ controlled repetitions cost $2M-1$ source calls per vote. The final estimate $\widehat\mu$ is the median of $R$ independently decoded votes.
+
+For requested accuracy $\varepsilon<2$ and failure probability $\alpha$, the planner chooses the smallest power of two $M$ satisfying
+\[
+ 4\left(\frac{\pi}{M}+\frac{\pi^2}{M^2}\right)
+ \le \frac{\varepsilon}{2}.
+\]
+The ideal QAE bound gives at least $8/\pi^2$ probability of meeting this half-tolerance \citep{Brassard2002}. We choose the smallest positive odd $R$ for which
+\[
+ \Pr\!\left\{\operatorname{Bin}(R,1-8/\pi^2)
+                  \ge (R+1)/2\right\}\le\alpha/2 .
+\]
+The slack in this planning rule allows for numerical error. It supplies no guarantee against accumulated gate noise. This implementation exploits the known reward range. The general mean-estimation theorem assumes only a variance bound.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{Figures/figure-i2.pdf}
+\caption{Percentage of individual votes and complete median estimates with absolute error strictly greater than $\varepsilon$. Both series use the same measurements. Dotted lines mark the nominal target $\alpha$ for the median under ideal operation. Whiskers are pointwise 95\% Clopper--Pearson intervals. Insets enlarge the median results at the first five noise settings. Noise levels are equally spaced categories, with $p_1=p_2/10$.}
+\label{fig:qae-misses}
+\end{figure*}
+
+\subsection{Gate simulation and noise model}
+
+We expand the controlled powers and compile each vote into $R_z$, $\sqrt X$, $X$ and controlled-$X$ gates with all-to-all connectivity. Table~\ref{tab:qae-resources} reports the resulting resources for two requests. At $(\varepsilon,\alpha)=(0.50,0.10)$, $M=64$ and $R=7$. At $(0.25,0.01)$, $M=128$ and $R=15$. The respective budgets are 889 and 3,825 source calls per complete estimate. The table gives circuit depth per vote. Repetition multiplies the gate count, while elapsed time depends on scheduling and hardware.
+
+After each compiled gate on a set $S$ of $k$ qubits we apply the local depolarizing channel
+\[
+ \mathcal{D}_{S,p_k}(\rho)=(1-p_k)\rho+
+   p_k\,\frac{I_S}{2^k}\otimes\operatorname{Tr}_S(\rho),
+\]
+with tensor factors restored to their original order. Measurement and reset are ideal. We vary the two-qubit parameter over
+\[
+ 10^4p_2\in\{0,1,10,20,30,50,70,100\}
+\]
+and set $p_1=p_2/10$ throughout. The effects of the two rates therefore vary together. We cross these eight settings with both requests and $\mu\in\{-0.5,0,0.5\}$, giving 48 configurations. Each uses 2,000 complete estimates, for a total of 96,000 medians and 1,056,000 votes.
+
+For each configuration the simulator evolves the compiled circuit once to obtain a numerical measurement distribution. Independent draws from that distribution supply the votes. Reuse of this distribution reduces simulation time while preserving the logical charge of every vote. All intervals below quantify sampling uncertainty conditional on the computed distribution. They do not cover floating-point error in the gate evolution.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{Figures/figure-i3.pdf}
+\caption{Mean signed error (top) and root mean squared error (bottom) of 2,000 median estimates per configuration, in reward units. Whiskers give pointwise 95\% percentile intervals from 4,000 bootstrap resamples of complete estimates within each configuration. Noise settings are equally spaced categories. Small offsets separate the three means at each setting.}
+\label{fig:qae-errors}
+\end{figure*}
+
+\subsection{From measured bins to estimation error}
+
+The two eigenphases give symmetric peaks that decode to the same reward estimate. Figure~\ref{fig:qae-bins} shows how noise disperses their mass. For example, at $M=128$ and $\mu=-0.5$, bins 27 and 101 contained $93.05\%$ of votes at zero noise and $6.67\%$ at $p_2=0.01$.
+
+We count a miss when the absolute error exceeds $\varepsilon$, applying the same criterion to $V(b)$ and $\widehat\mu$. At zero noise we observed no median misses in 12,000 estimates across six configurations. Even with zero observed misses in 2,000 estimates, the two-sided 95\% exact binomial interval for one configuration has an upper endpoint of approximately $0.184\%$.
+
+At $p_2=0.01$, median miss rates ranged from $14.0\%$ to $14.8\%$ for $M=64$ and from $17.95\%$ to $28.70\%$ for $M=128$ across the three means (Figure~\ref{fig:qae-misses}). For $M=128$ and $\mu=-0.5$, the single-vote miss rate was $71.85\%$. Taking the median reduced this rate to $574/2{,}000=28.70\%$, still well above the nominal $1\%$ target.
+
+For the complete estimates we also report the sample mean of $e=\widehat\mu-\mu$ and the square root of the sample mean of $e^2$ (Figure~\ref{fig:qae-errors}). At $M=128$, $\mu=0$ and $p_2=0.01$, the mean signed error was $0.0062$ while the root mean squared error was $0.212$. Errors of opposite signs can conceal the loss of accuracy in a bias plot alone.
+
+\paragraph{When can repetition control noise?}
+Suppose each independent vote falls within the requested tolerance with probability at least $1/2+\gamma$ for some $\gamma>0$. A median miss requires at least half of the votes to miss, so Hoeffding's inequality bounds its probability by $\exp(-2R\gamma^2)$. A uniform positive margin gives $O(\gamma^{-2}\log(1/\alpha))$ votes per request. Correlated errors require a corresponding concentration argument. The observed single-vote accuracy at the highest noise level does not support a uniform margin across the tested settings. The median can still help when errors split between the two tails. These fixed requests do not measure cumulative regret under noisy adaptive execution or establish a runtime advantage on hardware.
+
+\section{Reproducibility Evidence}\label{app:reproducibility}
+
+\subsection{Study records and randomization}
+
+The five studies use implementation version 2.1.0. Each study bundle contains a manifest of configurations and random seeds, individual results and a summary. The following counts specify the units used in the figures.
+
+\paragraph{Adaptive runs.}
+\texttt{Main} contains 180 method runs. \texttt{Sparsity} contains 720 and \texttt{Dimension} contains 900. Each group of three runs shares a trial and an instance identifier. All 1,800 runs reached the declared budget, including the 600 PB or PDR runs whose last request ended at the budget without a delivered estimate. We retain repeated parameter draws under distinct trial identifiers. Every trajectory has all 146 observation points.
+
+\texttt{Main} and \texttt{Sparsity} use root 2026102902. At $(64,2)$, their (cube, ball) group IDs are $(1,0)$ and $(5,1)$, respectively. The five dimensions in increasing order use roots 2026121311 through 2026121315. For each instance, NumPy's PCG64 uses a seed sequence of root, group ID, trial index and tag 0. Decisions and feedback use root, run ID, trial index, method ID and tag 1 or 2, respectively. Each study archives its ID registry.
+
+\paragraph{Circuit requests.}
+\texttt{CircuitNoiseDense} uses root 2026121302 and supplies all three circuit figures. The earlier \texttt{CircuitRequests} study uses root 2026102602 and $p_2\in\{0,10^{-4},10^{-3},10^{-2}\}$. It contains 24 configurations with 200 complete estimates each. We keep those 4,800 estimates separate from the dense study. Each circuit configuration seeds PCG64 with its root, the first four 32-bit words of the configuration hash and stream tag 2. For the error intervals we resample the medians in ascending configuration-hash order using PCG64 with seed 20261213.
+
+\subsection{Checking the terminal values}
+
+Table~\ref{tab:endpoints} reports each study separately at $(d,s)=(64,2)$. Mean PDR regret is $7.908\times10^9$ in the main study and $7.573\times10^9$ in the sparsity sweep. We pair methods within each study, geometry and setting. For each sweep, we divide the last unrounded mean by the first to obtain the growth factor.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Study & $d$ & $s$ & PB $(10^7)$ & PDR $(10^9)$\\
+\midrule
+Main & 64 & 2 & 6.706 (0.380) & 7.908 (0.968) \\
+\midrule
+Sparsity & 64 & 1 & 1.457 (0.002) & 5.446 (0.043) \\
+ & 64 & 2 & 6.723 (0.245) & 7.573 (1.062) \\
+ & 64 & 4 & 19.983 (2.206) & 23.107 (3.192) \\
+ & 64 & 8 & 65.591 (5.800) & 32.954 (2.856) \\
+\midrule
+Dimension & 16 & 2 & 3.666 (0.228) & 2.879 (0.357) \\
+ & 32 & 2 & 5.226 (0.257) & 5.320 (0.593) \\
+ & 64 & 2 & 6.727 (0.412) & 7.763 (1.004) \\
+ & 128 & 2 & 8.464 (0.380) & 12.459 (1.539) \\
+ & 256 & 2 & 10.127 (0.531) & 17.725 (2.071) \\
+\bottomrule
+\end{tabular*}
+\caption{Terminal cumulative pseudo-regret in Figure~\ref{fig:regret-comparison} at $10^{16}$ queries. Each entry gives the mean and, in parentheses, the sample standard deviation over 30 trials. Multiply both numbers by the scale in the column heading. PB runs on the cube and PDR on the ball.}
+\label{tab:endpoints}
+\end{table}
+
+\subsection{Reconstructing the figures}
+
+The script \path{plot_combined_regret_scale.py} checks Figure~\ref{fig:regret-comparison} against trial endpoints. It uses prefix means and sample standard deviations from \texttt{Main} and terminal summaries from both sweeps. For Figure~\ref{fig:pdr-phases}, \path{plot_scale_comparison.py} groups \path{figure-h1-data.csv} by trial and completed phase.
+
+For Figures~\ref{fig:qae-bins}--\ref{fig:qae-errors}, \path{plot_circuit_figures.py} uses phase histograms, miss counts and error summaries from the dense study. Decode votes before taking the median because the decoder is nonmonotone. Table~\ref{tab:qae-resources} combines compiled counts with the repetitions per request. Logical calls, gate counts and simulation time measure different costs.

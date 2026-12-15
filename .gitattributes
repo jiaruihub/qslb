@@ -1,0 +1,9 @@
+# Checksums in the five original manifests depend on exact bytes and paths.
+* text=auto eol=lf
+Experiments/** -text
+Configurations/**/manifest.json -text
+Results/** -text
+*.png binary
+*.pdf binary
+*.gz binary
+*.zip binary

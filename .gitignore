@@ -1,0 +1,32 @@
+# Generated data must stay separate from the checked reference files.
+/Outputs/
+/ReleaseAssets/
+/Experiments/results/
+/Experiments/validation/
+/Experiments/manifests/
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.py[cod]
+*.log
+*.tar.gz
+*.zip
+*.tmp
+.env
+.env.*
+.DS_Store
+Thumbs.db
+
+# Manuscript build outputs
+/manuscript/*.aux
+/manuscript/*.blg
+/manuscript/*.bbl
+/manuscript/*.fdb_latexmk
+/manuscript/*.fls
+/manuscript/*.synctex.gz
+/manuscript/full.pdf
+/manuscript/*_latest.pdf

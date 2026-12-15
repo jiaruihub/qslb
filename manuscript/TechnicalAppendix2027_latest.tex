@@ -1,0 +1,1235 @@
+\ifdefined\QSLBFull
+  \section*{Technical Appendix}
+\else
+\documentclass[letterpaper]{article} % DO NOT CHANGE THIS
+\usepackage[preprint]{aaai2027}  % DO NOT CHANGE THIS
+\usepackage[hyphens]{url}  % DO NOT CHANGE THIS
+\usepackage{graphicx} % DO NOT CHANGE THIS
+\urlstyle{rm} % DO NOT CHANGE THIS
+\def\UrlFont{\rm}  % DO NOT CHANGE THIS
+\usepackage{natbib}  % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\usepackage{caption} % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\frenchspacing  % DO NOT CHANGE THIS
+\setcounter{secnumdepth}{2} % section + subsection numbers
+
+% --- math + theorem + algorithm support (all permitted; none alter page layout) ---
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{booktabs}
+\usepackage{enumitem}
+
+% Keep mathematical section titles compatible with the existing source macros.
+\providecommand{\texorpdfstring}[2]{#1}
+\usepackage{xr}
+% Import main-text cross-reference numbers via xr, but suppress its \bibcite
+% entries so shared citations are not reported as 'multiply defined'.
+\makeatletter\let\XRsavedbibcite\bibcite\let\bibcite\@gobbletwo
+% Begin cross-document labels
+% Prefer the paired build. The checked values below also support building this source alone.
+\IfFileExists{AnonymousSubmission2027_latest.aux}{%
+  \externaldocument{AnonymousSubmission2027_latest}%
+}{%
+  \newlabel{ass:model}{{2.1}{}}%
+  \newlabel{ass:oracle}{{2.2}{}}%
+  \newlabel{thm:qmc}{{2.3}{}}%
+  \newlabel{sec:detect}{{3}{}}%
+  \newlabel{lem:signanti}{{3.1}{}}%
+  \newlabel{alg:test}{{1}{}}%
+  \newlabel{thm:bisect}{{3.2}{}}%
+  \newlabel{alg:bisect}{{2}{}}%
+  \newlabel{lem:cubeprobe}{{4.1}{}}%
+  \newlabel{thm:cube}{{4.2}{}}%
+  \newlabel{sec:polylog}{{5}{}}%
+  \newlabel{eq:init-contract-main}{{1}{}}%
+  \newlabel{eq:init-regret-main}{{2}{}}%
+  \newlabel{alg:initialize}{{4}{}}%
+  \newlabel{eq:ball-invariant-main}{{3}{}}%
+  \newlabel{lem:probe}{{5.1}{}}%
+  \newlabel{eq:corrected-main}{{4}{}}%
+  \newlabel{lem:probecorr}{{5.2}{}}%
+  \newlabel{eq:probecorrbound}{{5}{}}%
+  \newlabel{alg:pdr}{{5}{}}%
+  \newlabel{prop:horizonfree}{{5.3}{}}%
+  \newlabel{fig:regret-comparison}{{2}{}}%
+}
+% End cross-document labels
+\let\bibcite\XRsavedbibcite\makeatother
+
+\pdfinfo{
+/TemplateVersion (2027.2)
+}
+
+% ---------- theorem environments ----------
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{openproblem}[theorem]{Open Problem}
+
+% ---------- macros ----------
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\tO}{\widetilde{O}}
+\newcommand{\tTheta}{\widetilde{\Theta}}
+\newcommand{\tOmega}{\widetilde{\Omega}}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\sign}{sign}
+\DeclareMathOperator{\Reg}{Reg}
+\newcommand{\thmin}{\theta_{\min}}
+\newcommand{\Cq}{C_{\mathrm{qme}}}
+
+\title{Technical Appendix:\\ Sparse Quantum Linear Bandits with Polylogarithmic Regret}
+\author{Jiarui Hu, Wenzhi Chen, Lijun Chen}
+
+\affiliations{%
+  Department of Computer Science, University of Colorado Boulder\\
+  430 UCB, Boulder, CO 80309-0430, USA\\
+  hubery.hu@colorado.edu, wenzhi.chen@colorado.edu, lijun.chen@colorado.edu%
+}
+\begin{document}
+\maketitle
+\fi
+\numberwithin{algorithm}{section}
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+\numberwithin{equation}{section}
+
+Appendix~\ref{app:notation} describes reward access, implementation and query accounting. Appendices~\ref{app:identification}--\ref{app:sphere} give the subroutines and proofs for identification, commitment and adaptive refinement. Appendix~\ref{app:lower} establishes the lower bounds. Appendix~\ref{app:extensions} discusses parameter bounds, classical comparisons and extensions. Appendices~\ref{app:experiments}--\ref{app:reproducibility} describe the numerical studies and their reproducibility.
+
+\appendix
+\section{Model, Notation and Query Conventions}\label{app:notation}
+
+The main symbols are collected below. The bound $s$ satisfies $|S|\le s\le d$. The phased cube method uses no sparsity input, while the phased ball method receives $s$.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lp{0.58\columnwidth}@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$d,\ s,\ S$ & dimension; sparsity bound; $S=\supp(\theta)$ \\
+$\sigma>0$ & supplied reward standard-deviation bound \\
+$\varepsilon$ & support-resolution accuracy \\
+$\zeta\odot\mathbf1_P$ & signed pool on the block $P$ \\
+$\Delta_\theta(x)$ & instantaneous regret of action $x$ \\
+$\hat S,\ \hat\theta$ & detected support and parameter estimate \\
+$\hat x$ & certified signs (cube) or normalized direction (ball) \\
+$M$ & unresolved mass $\sum_{i\notin\hat S}|\theta_i|$ on the cube \\
+$\rho(P)$ & pool scale: $1$ (cube), $|P|^{-1/2}$ (ball) \\
+$B,\ \hat B$ & ball signal norm $\|\theta\|_2$ and its estimate \\
+$\rho_k=2^{-k}/11$ & angular scale in ball phase $k$ \\
+$\gamma_k=\rho_k/8$ & ball probe amplitude \\
+$\tau_k$ & ball coordinate threshold $\hat B\rho_k/(16\sqrt{2s})$ \\
+$c$ & overlap $\langle\hat x,u\rangle$ \\
+$P_\perp$ & projection $I-\hat x\hat x^\top$ \\
+$\delta_m$ & failure budget for statistical operation $m$ \\
+$\Cq$ & fixed-budget QME cost constant \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For an action $x$, set $\Delta_\theta(x)=\max_{z\in\cA}\langle z,\theta\rangle-\langle x,\theta\rangle$. A run has random cumulative regret
+\[
+Z_T=\sum_{t=1}^T\Delta_\theta(x_t),
+\qquad \Reg(T)=\E_\theta Z_T.
+\]
+All actions lie in the stated action set on every path, including estimation failures. Therefore $0\le Z_T\le2T\|\theta\|_1$ on the cube and $0\le Z_T\le2TB$ on the ball.
+
+We use
+\[
+\begin{gathered}
+L_T=\log(2dT),\qquad \lambda_d=\log(2d),\\
+\delta_T=\min\{1/4,T^{-2}\}.
+\end{gathered}
+\]
+These positive logarithms apply to the explicit upper inequalities as well as their asymptotic versions. The exact bases and ceilings displayed in algorithms retain their usual meanings. In the single-commit comparisons, $L$ denotes the separate squared confidence logarithm defined in Appendix~\ref{app:singlecommit}.
+
+\subsection{Fixed-budget mean estimation}\label{app:qme-conventions}
+\begin{remark}\label{rem:qmcpre}
+The mean-estimation primitive in Theorem~\ref{thm:qmc} follows from \citet[Theorem~1.1]{KO2023}. Set $n=\lceil\max\{1,\sigma/\varepsilon\}\rceil$. A constant-success estimate uses $O(n)$ coherent calls and has error at most $\sigma/n\le\varepsilon$. Independent repetition and a median reduce the failure probability to $\alpha$, using $O(\log(1/\alpha))$ repetitions. Fix an absolute $\Cq$ large enough to cover these constants, and pad each invocation at its requested action so that it consumes exactly
+\[
+q(\varepsilon,\alpha)=\left\lceil
+\Cq\max\left\{1,\frac\sigma\varepsilon\right\}
+\log\frac1\alpha\right\rceil
+\]
+oracle calls. Every forward, inverse, controlled and padded call consumes one bandit round and incurs $\Delta_\theta(x)$ at that action. This deterministic convention is used both to upper-bound phase cost and to lower-bound the time required to complete successively finer phases.
+
+The primitive acts separately at each classically chosen action. Each stage has access to the reward synthesizer and its inverse and controlled operations. The query guarantee is distinct from the resources needed to construct that source. Related estimators and their assumptions are discussed by \citet{Montanaro2015} and \citet{Hamoudi2021}.
+\end{remark}
+
+\subsection{Implementing a reward oracle}\label{app:implementation}
+
+Suppose a simulator generates the reward for a classically chosen action $x$ from a random seed $\omega$ with law $p_x$. The learner can query the simulator without knowing its mean. For Assumption~\ref{ass:oracle}, the source must prepare the seed coherently and evaluate the reward reversibly. First prepare
+\[
+ A_x|0\rangle=\sum_\omega\sqrt{p_x(\omega)}\,|\omega\rangle.
+\]
+Uniform random bits require one Hadamard gate per bit. A nonuniform law requires a state preparation circuit or a reversible transformation of uniform bits. In the latter case, the original bits can serve as the seed.
+
+Let $F_x$ compute the encoded reward $y=y_x(\omega)$ and temporary data $g=g_x(\omega)$ in a work register. Copy the reward bits into a clean output register with controlled bit flips, then apply $F_x^\dagger$ to the seed and work registers. For each basis seed the three steps act as
+\[
+\begin{aligned}
+ |\omega\rangle|0\rangle|0\rangle
+ &\longmapsto|\omega\rangle|g,y\rangle|0\rangle\\
+ &\longmapsto|\omega\rangle|g,y\rangle|y\rangle\\
+ &\longmapsto|\omega\rangle|0\rangle|y\rangle.
+\end{aligned}
+\]
+By linearity, combining these steps with $A_x$ gives $U_x$ with clean workspace. Reversing the circuit gives $U_x^\dagger$. Controlling its gates gives controlled access when the source supports those controls. A stream of measured samples alone supplies neither operation.
+
+For each classical sample, the simulator draws $\omega\sim p_x$ and evaluates $y_x(\omega)$ once. In this construction, one call to $U_x$ requires coherent seed preparation, one application each of $F_x$ and $F_x^\dagger$, and one controlled bit flip per output bit. Gate count, ancillary qubits and circuit depth therefore depend on the simulator, arithmetic precision and implementation of the controls. Rounding each reward within $b$ shifts the mean by at most $b$. For $b<\varepsilon$, one can reserve $b$ for this bias and request statistical accuracy $\varepsilon-b$ using a valid variance bound for the rounded rewards. The theorems assume the stated source exactly. A runtime estimate also requires the costs of implementing each call and the gates between calls.
+
+\paragraph{Portfolio selection.}
+Online portfolio selection motivates a simulator of asset returns~\citep{LiHoi2014}. Consider a stationary simulator of one-period excess returns $R(\omega)\in\R^d$. A signed exposure vector $x$ earns
+\[
+ y_x(\omega)=x^\top R(\omega),\qquad \theta=\E R(\omega).
+\]
+Componentwise exposure limits give the cube after rescaling. A bound on total Euclidean exposure gives the ball. With $\Sigma=\operatorname{Cov}(R)$, the assumptions require $|\supp(\theta)|\le s$ and $\sup_{x\in\cA}x^\top\Sigma x\le\sigma^2$. The simulator can compute returns and their inner product with $x$ reversibly from the seed and erase the intermediate returns after copying the score. The usual long-only simplex has different geometry, and observing a live market does not provide coherent simulator access.
+
+\paragraph{Quantum-generated rewards.}
+An observable with operator norm at most one has a bounded outcome and a mean linear in its coefficients~\citep[Lemma~16]{LHT2022}. For a fixed state $\rho$ and Hermitian observables $O_j$, let
+\[
+\begin{aligned}
+ O(x)&=\sum_{j=1}^d x_j O_j,\qquad
+ \theta_j=\operatorname{Tr}(\rho O_j),\\
+ \operatorname{Tr}(\rho O(x))&=\langle x,\theta\rangle.
+\end{aligned}
+\]
+For a concrete source, take commuting $O_j$ with a known common eigenbasis and a preparation circuit for a pure state with amplitudes $\sqrt{p(\omega)}$ in that basis. The circuit can reversibly compute the eigenvalues $o_j(\omega)$ from the basis label and write $\sum_j x_j o_j(\omega)$ into the reward register before uncomputing its work. This construction requires the preparation circuit, its inverse and the corresponding controls. The mean vector must be sparse and the reward variance uniformly bounded over the chosen cube or ball, as in Assumption~\ref{ass:model}. Experimental quantum control provides a related motivation~\citep{Baum2021}. General control parameters can affect the state nonlinearly, so an application must justify the linear mean separately. Both examples illustrate access assumptions. Appendix~\ref{app:circuits} tests a binary reward source.
+
+\subsection{Confidence and horizon truncation}
+For the phased methods, set $m=0$ once at the start of the full algorithm and assign its $m$-th statistical operation the budget $\delta_m=\delta_T/(2m^2)$. Each new search starts with a new queue, while $m$ continues from its current value through initialization and all subsequent refinement phases. A pool test divides its assigned budget among fresh sign repetitions and QME calls; a coordinate or incumbent estimate uses the assigned budget directly. Then
+\[
+\sum_{m\ge1}\delta_m=\frac{\pi^2}{12}\delta_T<\delta_T.
+\]
+The operation's conditional guarantee holds for every history that schedules it. A union bound therefore applies to adaptive calls without knowing their eventual number in advance. For analysis one may couple the run to a continuation using the same scheduler and fresh randomness after the horizon, and define the good event over all operations in that continuation. The actual algorithm remains its finite-budget prefix; only executed queries incur regret.
+
+An invocation executes its prescribed query budget, or the remaining prefix if fewer than that many rounds remain. An interrupted invocation returns no estimate. All enclosing procedures immediately return \textsc{BudgetExhausted}; no partial output is used to update a certificate or normalize a vector. The estimates used on the good event have nonzero norm whenever normalization is called. To define the algorithm on every failure path, a zero candidate at initial normalization is replaced by the fixed action $e_1$ for all remaining rounds; a zero candidate during refinement retains the preceding unit incumbent for all remaining rounds. These observable guards are not tests of whether $\theta=0$.
+
+For completed statistical operations $m\le T$, and the next in-progress operation has $m\le T+1$. Consequently $\log(1/\delta_m)=O(L_T)$. Full-stage envelopes used to bound an executed prefix have at most polynomially many additional operations in $d$ and satisfy the same logarithmic bound. The case $T=1$ is covered by the all-path bounds $2\|\theta\|_1$ and $2B$; for $T\ge2$, $\delta_T=T^{-2}$ agrees with the original schedule.
+
+\FloatBarrier
+\section{Signed-Pool Identification}\label{app:identification}
+\suppressfloats[t]
+
+Algorithms~\ref{alg:test} and~\ref{alg:bisect} are stated in Section~\ref{sec:detect} of the main paper. The learner selects pools by classical binary splitting. QME reduces the cost of resolving each noisy test. Quantum combinatorial group testing~\citep{AM2014,Belovs2015} instead permits coherent Boolean OR queries over subsets.
+
+\begin{proof}[Proof of Lemma~\ref{lem:signanti}]
+Choose $j\in\arg\max_{i\in P}|\theta_i|$ and condition on $\zeta_{-j}$. Writing $R=\sum_{i\in P\setminus\{j\}}\zeta_i\theta_i$, the sum is either $R+\theta_j$ or $R-\theta_j$, each with probability $1/2$. Since
+\[
+ 2a_P=|(R+\theta_j)-(R-\theta_j)|\le |R+\theta_j|+|R-\theta_j|,
+\]
+at least one value has magnitude at least $a_P$. Averaging over the remaining signs proves the claim.
+\end{proof}
+
+\begin{lemma}\label{lem:test}
+For a nonempty pool $P$, resolution $\varepsilon>0$ and $\alpha\in(0,1)$, Algorithm~\ref{alg:test} has the following joint guarantee with probability at least $1-\alpha$: a \textsc{NonEmpty} answer implies $P\cap S\ne\emptyset$, and an \textsc{Empty} answer implies $\max_{i\in P}|\theta_i|\le\varepsilon$. With $R=\lceil\log_2(2/\alpha)\rceil$, its exact round count is
+\[
+N_{\rm test}=R\left\lceil\Cq\max\left\{1,\frac{4\sigma}{\rho(P)\varepsilon}\right\}\log\frac{2R}{\alpha}\right\rceil,
+\]
+which is $O(\max\{1,\sigma/(\rho(P)\varepsilon)\}\log^2(2/\alpha))$.
+\end{lemma}
+\begin{proof}
+Let $Z_r=\sum_{i\in P}\zeta_i^{(r)}\theta_i$. With probability at least $1-\alpha/2$, all QME outputs satisfy $|\hat\mu_r-\rho Z_r|\le\rho\varepsilon/4$. On this event, a firing estimate implies $|Z_r|>\varepsilon/4$, and hence a support element in $P$.
+
+If $\max_{i\in P}|\theta_i|>\varepsilon$, Lemma~\ref{lem:signanti} gives $|Z_r|>\varepsilon$ with probability at least $1/2$ independently at each repetition. The probability that all $R$ sign draws miss is at most $2^{-R}\le\alpha/2$. A witnessing sign draw and accurate estimate force $|\hat\mu_r|>\rho\varepsilon/2$. Combining the two failure events proves the assertion. The displayed cost follows by substituting the requested precision and confidence into $q$.
+\end{proof}
+
+Algorithm~\ref{alg:bisect} starts its counter at zero. The phased algorithms reuse its search recursion and continue the counter as specified in Appendix~\ref{app:notation}. The completed-output guarantee applies when the recursion finishes; an interrupted request follows the same appendix's horizon-truncation rule.
+
+\subsection{Proof of Theorem~\ref{thm:bisect}}\label{app:proof-bisect}
+On the joint good event, each firing internal pool contains a nonzero coordinate. At any depth the pools are disjoint, so at most $s$ can fire, as in the binary-splitting argument of \citet{Hwang1972}. At depth $j\ge1$ the algorithm therefore tests at most $\min(2^j,2s)$ nodes, including singletons. A balanced tree has depth at most $\lceil\log_2 d\rceil$. Counting the root, the total number of operations is at most
+\[
+ M=1+2s\lceil\log_2d\rceil,
+\]
+which implies part~(c). Confidence is allocated before using this bound, so the algorithm itself needs no knowledge of $s$.
+
+At a recorded singleton, $|\hat\theta_i|>\varepsilon/2$ and $|\hat\theta_i-\theta_i|\le\varepsilon/4$. Thus $\theta_i\ne0$, the stored sign is correct and the stated estimation error holds. If a coordinate is absent from the output, either an ancestor pool was discarded, giving $|\theta_i|\le\varepsilon$, or its singleton estimate failed the threshold, giving $|\theta_i|\le3\varepsilon/4$. This proves the soundness and completeness parts.
+
+For arbitrary scales, let $\rho_j$ be the smallest action scale at a visited depth $j$. A singleton has scale one and costs at most $C\max\{1,\sigma/\varepsilon\}\log(4M/\delta)$ queries, since the standalone Algorithm~\ref{alg:bisect} starts at $m=0$ and uses $m\le M$ on the good event. Lemma~\ref{lem:test} gives an envelope for internal nodes that also covers this singleton cost. Summing once over visited depths gives
+\[
+\begin{aligned}
+N(\varepsilon)\le{}&C\log^2\!\left(\frac{4M}{\delta}\right)
+\sum_j\min(2^j,2s)
+\max\left\{1,\frac\sigma{\rho_j\varepsilon}\right\}.
+\end{aligned}
+\]
+On the cube all scales equal one, giving $O(s\lambda_d)$ tests with the same precision factor. On the ball a depth-$j$ pool has at most $\lceil d2^{-j}\rceil$ coordinates. Splitting the level sum at $j_\star=\lceil\log_2(2s)\rceil$ yields
+\[
+\begin{aligned}
+\sum_j\min(2^j,2s)\sqrt{d2^{-j}}
+&\le\sqrt d\sum_{j\le j_\star}2^{j/2}
+ +2s\sqrt d\sum_{j>j_\star}2^{-j/2}\\
+&=O(\sqrt{sd}).
+\end{aligned}
+\]
+Because $d2^{-j}\ge1/2$ at every used depth, replacing $d2^{-j}$ by its ceiling changes the level sum by at most an absolute factor. For $\varepsilon\le\sigma$, the precision factors dominate the query floors and yield the two bounds in Theorem~\ref{thm:bisect}. The arbitrary-scale display retains the floors needed in the later regret proofs. When a search continues the full algorithm's counter, the same tree sum applies with the confidence logarithm bounded as in Appendix~\ref{app:notation}.
+
+\section{Identification Followed by a Single Commit}\label{app:singlecommit}
+
+This section separates the cost of finding a support from the cost of repeatedly improving the action. A component margin permits a one-time search at that scale. Without a margin, a single exploration--commit split balances identification cost against the error left for the rest of the horizon.
+
+\begin{corollary}\label{cor:margin}
+Let $\{-1,0,1\}^d\subseteq\cA\subseteq[-1,1]^d$ and suppose $\min_{i\in S}|\theta_i|\ge\thmin>0$. For $T\ge2$, run Algorithm~\ref{alg:bisect} with $\varepsilon=\thmin/2$ and $\delta=1/T$, then commit to $\hat x=\sum_{i\in\hat S}\sign(\hat\theta_i)e_i$ forever. Then
+\[
+\begin{aligned}
+L_{\rm margin}&:=\log^2\bigl(4sT\log(2d)\bigr),\\
+\Reg(T)&=O\!\left(
+\|\theta\|_1s\lambda_d\,L_{\rm margin}
+\max\left\{1,\frac{\sigma}{\thmin}\right\}
+\right).
+\end{aligned}
+\]
+\end{corollary}
+
+\begin{proof}
+On the good event of Theorem~\ref{thm:bisect}, completeness with $\varepsilon=\thmin/2<\thmin$ forces $S\subseteq\hat S$, while soundness gives $\hat S\subseteq S$ and the correct signs. Because $\{-1,0,1\}^d\subseteq\cA\subseteq[-1,1]^d$, the vector $\hat x=\sign(\theta)$ on $S$ is feasible and attains the optimal value $\|\theta\|_1$; hence the post-commit regret is zero. Each exploration round has regret at most $2\|\theta\|_1$, and the arbitrary-scale bound in the proof of Theorem~\ref{thm:bisect} gives
+\[
+N(\thmin/2)
+=O\!\left(
+s\lambda_d\,L_{\rm margin}
+\max\left\{1,\frac{\sigma}{\thmin}\right\}
+\right).
+\]
+The failure event contributes at most $\delta T\cdot2\|\theta\|_1=2\|\theta\|_1$, which is absorbed by the display.
+\end{proof}
+
+Algorithm~\ref{alg:etc} uses $T\ge2$, $s$, $\sigma$, and a supplied norm bound $B_1\ge\|\theta\|_1$ on the cube or $\|\theta\|_2\le B_2\le\kappa\|\theta\|_2$ on the sphere, where $\kappa\ge1$ is fixed. A zero norm bound certifies $\theta=0$, in which case any feasible action has zero regret and the search is unnecessary. The tuning constant $C$ upper-bounds the absolute constants in the identification costs below.
+
+\begin{algorithm}[ht]
+\caption{\textsc{ExploreThenCommit} (single commit, gap-free)} \label{alg:etc}
+\begin{algorithmic}[1]
+\State set resolution
+$\varepsilon^\star\gets\sqrt{2B_1 C\sigma L\lambda_d/T}$ (cube) \ or \
+$\bigl(B_2^2 C\sqrt{sd}\,\sigma L/(2Ts)\bigr)^{1/3}$ (sphere)
+\State $(\hat S,\hat\theta_{\hat S})\gets\textsc{SignedPoolBisection}(\varepsilon^\star,\ \delta{=}1/T)$ \Comment{Algorithm~\ref{alg:bisect}}
+\If{$\{-1,0,1\}^d\subseteq\cA\subseteq[-1,1]^d$}
+  \State $\hat x\gets\sum_{i\in\hat S}\sign(\hat\theta_i)\,e_i$
+\Else
+  \State $\hat\theta\gets$ zero-extension of $\hat\theta_{\hat S}$;\quad $\hat x\gets\hat\theta/\|\hat\theta\|_2$ (any unit action if $\hat\theta=0$)
+\EndIf
+\State play $\hat x$ for all remaining rounds
+\end{algorithmic}
+\end{algorithm}
+
+For the remaining single-commit results, $L:=\log_2^2(4sT\log(2d))$ denotes the squared-logarithmic factor carried by the per-test confidence schedule (Lemma~\ref{lem:test}). The constants for the sphere may depend on $\kappa$. The phased ball method obtains its norm estimate through initialization.
+
+The query convention of Appendix~\ref{app:notation} produces unit-query floors of order $B_1s\lambda_d\,L$ for the cube and $B_2s\lambda_d\,L$ for the sphere. Their horizon dependence enters only through $L$. We retain these floors in the all-regime statements below. The simpler horizon-dependent rates apply in regimes where these floors are dominated by the remaining terms.
+
+\begin{theorem}\label{thm:gfcube}
+Let $\{-1,0,1\}^d\subseteq\cA\subseteq[-1,1]^d$. Running Algorithm~\ref{alg:bisect} at $\varepsilon^\star=\sqrt{2B_1 C\sigma L\lambda_d/T}$ and committing to $\hat x=\sum_{i\in\hat S}\sign(\hat\theta_i)e_i$ yields
+\[
+\begin{aligned}
+\Reg(T)\;&=\;O\!\Bigl(s\sqrt{\,B_1\,\sigma\,T\,L\lambda_d\,}
++B_1s\lambda_d\,L\Bigr)\\
+&=\;\tO\!\bigl(s^{3/2}\sqrt{\sigma T\lambda_d}+s^2\bigr)
+\quad\text{when }B_1\le s.
+\end{aligned}
+\]
+In particular, if
+$\sigma T\ge B_1L\lambda_d$, then this floor is absorbed by the first term and
+\[
+\Reg(T)=O\!\left(s\sqrt{B_1\sigma T\,L\lambda_d}\right)
+=\tO\!\left(s\sqrt{B_1\sigma T\lambda_d}\right),
+\]
+which isolates the cube baseline's horizon-dependent rate.
+\end{theorem}
+
+\begin{theorem}\label{thm:gfsphere}
+Suppose $\theta\neq0$ and $\|\theta\|_2\le B_2\le\kappa\|\theta\|_2$ for a fixed absolute $\kappa\ge1$. On $\cA=\mathbb{S}^{d-1}$, run Algorithm~\ref{alg:bisect} at $\varepsilon^\star=\bigl(B_2^2\,C\sqrt{sd}\,\sigma L/(2Ts)\bigr)^{1/3}$, set $\hat\theta$ to the output extended by zeros, and commit to $\hat x=\hat\theta/\|\hat\theta\|_2$ (an arbitrary action if $\hat\theta=0$). Then
+\[
+\begin{aligned}
+\Reg(T)\;=\;&O\!\Bigl(s^{2/3}\,d^{1/3}\,\bigl(\sigma^2\,B_2\bigr)^{1/3}\,T^{1/3}\, L^{2/3}\Bigr)\\
+&+O\!\bigl(s\sqrt{d}\,\sigma L+B_2s\lambda_d\,L\bigr),
+\end{aligned}
+\]
+where the constants may depend on $\kappa$. For $\theta=0$, the regret is identically zero.
+The first two terms describe the noise-dependent exploration--commit tradeoff.
+In particular, for $B_2=\Theta(\|\theta\|_2)$,
+\[
+\begin{aligned}
+\Reg(T)=\tO\!\bigl(&
+s^{2/3}d^{1/3}(\sigma^2\|\theta\|_2)^{1/3}T^{1/3}\\
+&+s\sqrt{d}\,\sigma+s\|\theta\|_2\bigr).
+\end{aligned}
+\]
+\end{theorem}
+
+\begin{lemma}\label{lem:smooth}
+Let $\theta\neq0$ and $\hat\theta\in\R^d$ satisfy $\hat\delta\coloneqq\|\hat\theta-\theta\|_2\le\|\theta\|_2/2$, and let $\hat x=\hat\theta/\|\hat\theta\|_2\in\mathbb{S}^{d-1}$. Then
+\[
+\|\theta\|_2-\langle\hat x,\theta\rangle \;=\;\frac{\hat\delta^2-\bigl(\|\theta\|_2-\|\hat\theta\|_2\bigr)^2}{2\|\hat\theta\|_2} \;\le\;\frac{\hat\delta^2}{\|\theta\|_2}.
+\]
+\end{lemma}
+
+\begin{proof}
+From $\hat\delta^2=\|\hat\theta\|^2+\|\theta\|^2-2\langle\hat\theta,\theta\rangle$,
+\[
+\begin{aligned}
+\|\theta\|-\frac{\langle\hat\theta,\theta\rangle}{\|\hat\theta\|} &=\frac{2\|\theta\|\|\hat\theta\|-\|\hat\theta\|^2-\|\theta\|^2+\hat\delta^2} {2\|\hat\theta\|}\\ &=\frac{\hat\delta^2-(\|\theta\|-\|\hat\theta\|)^2}{2\|\hat\theta\|} \le\frac{\hat\delta^2}{2\|\hat\theta\|},
+\end{aligned}
+\]
+and $\|\hat\theta\|\ge\|\theta\|-\hat\delta\ge\|\theta\|/2$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:gfcube}}\label{app:proof-gfcube}
+Let $H_1=Cs\lambda_d\,L$. The arbitrary-scale form of Theorem~\ref{thm:bisect} gives
+\[
+N(\varepsilon)\le H_1\left(1+\frac{\sigma}{\varepsilon}\right).
+\]
+On the good event, the committed signs are correct, and completeness gives
+\[
+\|\theta\|_1-\langle\hat x,\theta\rangle
+=\sum_{i\notin\hat S}|\theta_i|
+\le s\varepsilon .
+\]
+Each exploration round has regret at most $2B_1$, while the failure event contributes at most $2B_1$. Consequently,
+\[
+\Reg(T)
+\le 2B_1H_1+\frac{A}{\varepsilon}+Ts\varepsilon+2B_1,
+\qquad
+A:=2B_1H_1\sigma.
+\]
+If exploration exhausts the horizon before committing, then its planned round bound exceeds $T$, so the term $2B_1N(\varepsilon)$ already dominates the trivial regret bound $2B_1T$; thus the same display remains valid. The last two resolution-dependent terms are minimized at
+\[
+\begin{aligned}
+\varepsilon^\star
+&=\sqrt{\frac{A}{Ts}}
+=\sqrt{\frac{2B_1C\sigma L\lambda_d}{T}},\\
+\frac{A}{\varepsilon^\star}+Ts\varepsilon^\star
+&=2\sqrt{ATs}.
+\end{aligned}
+\]
+Substitution yields the claimed horizon-dependent term, while $2B_1H_1+2B_1$ gives the fixed-query floor.
+
+\subsection{Proof of Theorem~\ref{thm:gfsphere}}\label{app:proof-gfsphere}
+Write $B=\|\theta\|_2>0$, $H_2=C\sqrt{sd}\,\sigma L$, and $F_2=Cs\lambda_d\,L$. The arbitrary-scale bisection bound is
+\[
+N(\varepsilon)\le F_2+\frac{H_2}{\varepsilon}.
+\]
+On the good event, soundness and completeness give
+\[
+\begin{aligned}
+\hat\delta^2=\|\hat\theta-\theta\|_2^2 &=\sum_{i\in\hat S}(\hat\theta_i-\theta_i)^2+\sum_{i\in S\setminus\hat S}\theta_i^2\\ &\le s\,(\varepsilon/4)^2+s\,\varepsilon^2\le 2s\varepsilon^2, \quad\text{so } \hat\delta\le\sqrt{2s}\,\varepsilon .
+\end{aligned}
+\]
+Set
+\[
+\varepsilon^\star
+=\left(\frac{B_2^2H_2}{2Ts}\right)^{1/3}.
+\]
+
+\emph{Case A: $\sqrt{2s}\,\varepsilon^\star\le B/2$.}
+Lemma~\ref{lem:smooth} bounds the per-round commit regret by $2s\varepsilon^{\star2}/B$. Exploration costs at most $2B$ per round, and the failure event contributes at most $2B$. Hence
+\[
+\Reg(T)
+\le 2BF_2+\frac{2BH_2}{\varepsilon^\star}
++\frac{2Ts}{B}\varepsilon^{\star2}+2B.
+\]
+The same inequality covers a horizon ending before exploration finishes, because the observed prefix has no more regret than its full exploration envelope. Substituting $\varepsilon^\star$ into the two resolution-dependent terms gives a constant multiple of
+\[
+H_2^{2/3}(Ts)^{1/3}
+\left(\frac{B}{B_2^{2/3}}+\frac{B_2^{4/3}}{B}\right).
+\]
+Because $B\le B_2\le\kappa B$, the parenthesis is at most $(1+\kappa)B_2^{1/3}$. Expanding $H_2^{2/3}(Ts)^{1/3}$ yields
+\[
+O_\kappa\!\left(
+s^{2/3}d^{1/3}(\sigma^2B_2)^{1/3}
+T^{1/3}L^{2/3}
+\right).
+\]
+The remaining terms are $O(B_2s\lambda_d\,L)$.
+
+\emph{Case B: $\sqrt{2s}\,\varepsilon^\star>B/2$.}
+The trivial bound is $\Reg(T)\le2BT$. Cubing the case condition and substituting the definition of $\varepsilon^\star$ gives
+\[
+B^3
+<\bigl(2\sqrt{2s}\,\varepsilon^\star\bigr)^3
+=\frac{8\sqrt2\,s^{1/2}B_2^2H_2}{T}.
+\]
+Therefore,
+\[
+BT
+<8\sqrt2\,s^{1/2}H_2\left(\frac{B_2}{B}\right)^2
+=O_\kappa(s\sqrt d\,\sigma L),
+\]
+which is the first additive term in the theorem. This completes both cases.
+
+
+\section{Hypercube Probes, Invariant and Regret}\label{app:hypercube}
+
+The following subroutines implement the symmetric probes of Lemma~\ref{lem:cubeprobe}.
+
+\begin{algorithm}[ht]
+\caption{\textsc{EstimatePoolTest}$(\hat x,P,\tau,\delta')$} \label{alg:cubetest}
+\begin{algorithmic}[1]
+\State $R\gets\lceil\log_2(2/\delta')\rceil$
+\For{$r=1,\dots,R$}
+  \State draw $\zeta^{(r)}\sim\mathrm{Unif}\{\pm1\}^P$;\quad $v_r\gets\zeta^{(r)}\odot\mathbf{1}_P$
+  \State $\hat\mu^+_r\gets\mathrm{QME}(\hat x+v_r,\ \tau/8,\ \delta'/(4R))$;\quad $\hat\mu^-_r\gets\mathrm{QME}(\hat x-v_r,\ \tau/8,\ \delta'/(4R))$
+  \State $\widehat Z_r\gets(\hat\mu^+_r-\hat\mu^-_r)/2$
+\EndFor
+\State \Return \textsc{NonEmpty} if $\max_r|\widehat Z_r|>\tau/2$, else \textsc{Empty}
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[ht]
+\caption{\textsc{CoordEstimate}$(\hat x,i,\tau,\delta')$} \label{alg:cubecoord}
+\begin{algorithmic}[1]
+\State $\hat\mu^+\gets\mathrm{QME}(\hat x+e_i,\ \tau/8,\ \delta'/2)$;\quad $\hat\mu^-\gets\mathrm{QME}(\hat x-e_i,\ \tau/8,\ \delta'/2)$
+\State \Return $\hat\theta_i\gets(\hat\mu^+-\hat\mu^-)/2$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{lemma}\label{lem:cubetest}
+Fix a current estimate $(\hat S,\hat x)$ with correct sign certificates, a nonempty pool $P\subseteq U$, a threshold $\tau>0$, and $\delta'\in(0,1)$. With probability at least $1-\delta'$, a call to \textsc{EstimatePoolTest} satisfies:
+\begin{enumerate}[label=(\roman*),itemsep=1pt]
+\item if \textsc{EstimatePoolTest} (Algorithm~\ref{alg:cubetest}) returns \textsc{NonEmpty}, then $P\cap S\neq\emptyset$;
+\item if it returns \textsc{Empty}, then $\max_{i\in P}|\theta_i|<\tau$;
+\end{enumerate}
+For any $i\in U$, a separate call to \textsc{CoordEstimate} (Algorithm~\ref{alg:cubecoord}) returns an estimate satisfying $|\hat\theta_i-\theta_i|\le\tau/8$ with probability at least $1-\delta'$. Every round played is an action $\hat x\pm v$ with $\Delta\le2M$ (Lemma~\ref{lem:cubeprobe}). The exact fixed-budget round counts are
+\[
+\begin{aligned}
+N_{\mathrm{test}}
+&=2R\left\lceil
+\Cq\max\left\{1,\frac{8\sigma}{\tau}\right\}
+\log\frac{4R}{\delta'}
+\right\rceil,\\
+N_{\mathrm{coord}}
+&=2\left\lceil
+\Cq\max\left\{1,\frac{8\sigma}{\tau}\right\}
+\log\frac{2}{\delta'}
+\right\rceil.
+\end{aligned}
+\]
+Thus $N_{\mathrm{test}}=O((1+\sigma/\tau)\log^2(2/\delta'))$ and $N_{\mathrm{coord}}=O((1+\sigma/\tau)\log(2/\delta'))$.
+\end{lemma}
+
+\begin{proof}
+For the pool test, let $\mathcal{E}_{\mathrm{qme}}$ be the event that all $2R$ QME calls meet their accuracy; its failure probability is at most $2R\cdot\delta'/(4R)=\delta'/2$. On $\mathcal{E}_{\mathrm{qme}}$, since $\langle\hat x+v_r,\theta\rangle-\langle\hat x-v_r,\theta\rangle=2Z_r$ with $Z_r=\sum_{i\in P}\zeta^{(r)}_i\theta_i$ (Lemma~\ref{lem:cubeprobe}), we have $|\widehat Z_r-Z_r|\le\tau/8$ for every $r$; note this identity holds for any $\hat x$, so the statistical guarantees do not presuppose certificate correctness.
+
+(i) \textsc{NonEmpty} forces some $|\widehat Z_r|>\tau/2$, hence $|Z_r|>3\tau/8>0$; a signed sum of $\{\theta_i\}_{i\in P}$ can be nonzero only if $P\cap S\neq\emptyset$.
+
+(ii) Suppose $\max_{i\in P}|\theta_i|\ge\tau$. By Lemma~\ref{lem:signanti} each repetition independently has $|Z_r|\ge\max_{i\in P}|\theta_i|\ge\tau$ with probability at least $1/2$; on that event $|\widehat Z_r|\ge\tau-\tau/8>\tau/2$ and the test fires. All $R$ repetitions miss with probability at most $2^{-R}\le\delta'/2$; a union bound with $\mathcal{E}_{\mathrm{qme}}^c$ gives (ii) in contrapositive form.
+
+For a separate call to \textsc{CoordEstimate}, the two QME failures have total probability at most $\delta'$, and the same difference identity with $v=e_i$ gives $|\hat\theta_i-\theta_i|\le\tau/8$. The exact round counts follow by substituting the respective accuracies and confidence levels into Theorem~\ref{thm:qmc}.
+\end{proof}
+
+\begin{remark}\label{rem:noisescale}
+The cost of the initial noise-scale search is treated separately in the proof of Theorem~\ref{thm:cube} below.
+\end{remark}
+
+\begin{lemma}\label{lem:cubeinv}
+Run \textsc{PhasedBisection}$(T,\sigma,\delta)$ and let $\mathcal{E}$ be the event that every completed operation meets the guarantee of Lemma~\ref{lem:cubetest}. Then $\Prob(\mathcal{E})\ge1-\delta$, and on $\mathcal{E}$, for every phase $k$:
+\begin{enumerate}[label=(\alph*),itemsep=1pt]
+\item at all times $\hat S\subseteq S$ and $\hat x_i=\sign(\theta_i)$ for every $i\in\hat S$; certificates are never revised;
+\item upon completion of phase $k$, every $i$ with $|\theta_i|\ge\tau_k$ lies in $\hat S$;
+\item phase $k$ executes at most $1+2s\lceil\log_2 d\rceil$ operations,
+\item throughout phase $k$, $M\le\|\theta\|_1$, and moreover $M\le s\,\tau_{k-1}=2s\,\tau_k$ for $k\ge1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+The adaptive union-bound argument of Appendix~\ref{app:notation}, with total failure budget $\delta$, gives $\Prob(\mathcal{E}^c)\le\sum_{m\ge1}\delta/(2m^2)<\delta$ before any tree-count bound is used. Thus the confidence allocation requires no prior knowledge of $s$.
+
+(a) At singleton $\{i\}$ in phase $k$, the algorithm writes a certificate only when $|\hat\theta_i|>3\tau_k/4$. Since $|\hat\theta_i-\theta_i|\le\tau_k/8$, we have $|\theta_i|>5\tau_k/8>|\hat\theta_i-\theta_i|$. Hence $i\in S$ and the recorded sign is correct. Certificates are only ever added.
+
+(b) Fix $i$ with $|\theta_i|\ge\tau_k$ and $i\notin\hat S$ at the start of phase $k$. Every pool of the phase-$k$ tree containing $i$ has $\max_{j\in P}|\theta_j|\ge\tau_k$, so on $\mathcal{E}$ it cannot return \textsc{Empty} (Lemma~\ref{lem:cubetest}(ii)); the branch containing $i$ is therefore split down to the singleton $\{i\}$, where $|\hat\theta_i|\ge|\theta_i|-\tau_k/8\ge7\tau_k/8>3\tau_k/4$ and $i$ is certified. Branches are disjoint, so no other branch contains $i$.
+
+(c) On $\mathcal{E}$, a firing pool contains a support element by Lemma~\ref{lem:cubetest}(i). At most $s$ disjoint pools can fire at any depth, so the next depth contains at most $2s$ tested nodes, including singletons. This counts leaves even when they occur at different depths. For example, a block of size three can split into a singleton and an active pair whose two children are both tested. The root and the at most $\lceil\log_2 d\rceil$ further depths contribute at most $1+2s\lceil\log_2 d\rceil$ operations in total, which implies~(c).
+
+(d) $M\le\|\theta\|_1$ always. For $k\ge1$: at the start of phase $k$, every $i\in S\setminus\hat S$ has $|\theta_i|<\tau_{k-1}$ by (b) for phase $k-1$, and $|S\setminus\hat S|\le s$, so $M<s\tau_{k-1}$; within the phase $M$ only decreases, since $\hat S$ only grows and certificates are correct by (a).
+\end{proof}
+
+
+
+\subsection{Proof of Theorem~\ref{thm:cube}}\label{app:proof-hypercube}
+\begin{proof}
+The one-round case follows from $Z_1\le2\|\theta\|_1$ and the positive logarithms in Appendix~\ref{app:notation}. For $T\ge2$, set $\delta=\delta_T=T^{-2}$.
+On $\mathcal{E}$ from Lemma~\ref{lem:cubeinv}, the following bounds hold pathwise. Since $\Prob(\mathcal{E}^c)\le\delta$ and every cube action has regret at most $2\|\theta\|_1$, the failure event contributes at most $\delta\cdot T\cdot2\|\theta\|_1=2\|\theta\|_1/T$ to the expected regret, absorbed below.
+
+\par\noindent\textbf{Round and confidence bounds.}\quad Each operation costs at most $C(1+\sigma/\tau_k)\log^2(1/\delta_m)$ rounds (Lemma~\ref{lem:cubetest}). Every operation uses at least one round, so $m\le T$; with $\delta=T^{-2}$, $\log(1/\delta_m)=\log(2m^2T^2)\le CL_T$. By Lemma~\ref{lem:cubeinv}(c), phase $k$ executes at most $5s\lceil\log_2(2d)\rceil$ operations, hence at most
+\[
+N_k\;\le\;C\,s\lambda_d\,(1+2^{k})L_T^2
+\]
+rounds, using $\sigma/\tau_k=2^k$.
+
+\par\noindent\textbf{Per-query regret.}\quad On $\mathcal{E}$ each probe plays $\hat x\pm v$ with correct certificates. The certified coordinates contribute the same reward to both actions and cancel in the difference. By Lemmas~\ref{lem:cubeprobe} and~\ref{lem:cubeinv}(d), each action has regret at most $2M\le2\|\theta\|_1$ in phase~0 and at most $4s\tau_k$ in phase $k\ge1$. If all coordinates have been certified, playing $\hat x$ for the remaining rounds incurs zero regret.
+
+\par\noindent\textbf{Phase regret.}\quad Phase~0 ($\tau_0=\sigma$, so $1+2^0=2$):
+\[
+r_0\;\le\;C\,s\lambda_d\,L_T^2\cdot2\|\theta\|_1.
+\]
+Phase $k\ge1$: since $(1+2^k)\,\tau_k=\tau_k+\sigma\le2\sigma$,
+\[
+\begin{aligned}
+r_k\;&\le\;C\,s\lambda_d\,(1+2^k)L_T^2\cdot4s\tau_k\\ &\le\;8C\,s^2\sigma\lambda_d\,L_T^2.
+\end{aligned}
+\]
+
+\par\noindent\textbf{Number of started phases.}\quad Each phase $k\ge1$ completed before a later phase starts contains a QME call at accuracy $\tau_k/8$. Under the fixed-budget convention of Appendix~\ref{app:qme-conventions}, this call lasts at least $c_{\rm qme}2^k$ rounds for an absolute $c_{\rm qme}>0$. Thus, if phase $K$ starts, the completed phases $1,\dots,K-1$ alone use at least $c_{\rm qme}\sum_{k=1}^{K-1}2^k$ rounds, and only $O(\log(2+T))$ phases can start. A phase truncated by budget exhaustion has regret at most its full-phase bound, since truncation removes nonnegative terms.
+
+\par\noindent\textbf{Summation.}\quad
+\[
+\begin{aligned}
+Z_T\,\mathbf{1}_{\mathcal{E}} &\le r_0+\!\!\sum_{k\ge1\ \mathrm{started}}\!\! r_k \le2C\,s\|\theta\|_1\lambda_d\,L_T^2\\ &\quad+16C\,s^2\sigma\lambda_d\,L_T^2\log_2(2+T).
+\end{aligned}
+\]
+Taking expectations and adding the failure-event contribution proves Theorem~\ref{thm:cube}.
+\end{proof}
+
+
+\FloatBarrier
+\section{Euclidean-Ball Initialization and Local Refinement}\label{app:sphere}
+\suppressfloats[t]
+
+This section proves the initialization and local-refinement guarantees used in Section~\ref{sec:polylog}. We use the confidence and budget conventions of Appendix~\ref{app:notation}. Equation numbers without a letter prefix refer to the main paper.
+
+\subsection{Proof of the initialization guarantees}\label{app:initialization}
+
+\begin{lemma}[Initialization guarantee]\label{lem:initialization}
+Let $1\le s\le d$, $\sigma>0$, $T\ge1$, and $B=\|\theta\|_2$. Run Algorithm~\ref{alg:initialize} with total confidence $\delta_T$ and the shared operation counter. There is an event $E$ with $\Prob(E)\ge1-\delta_T$ on which every completed statistical operation satisfies its stated guarantee. If initialization completes on $E$ and $B>0$, its output satisfies~\eqref{eq:init-contract-main}. Its expected regret, including any horizon-truncated prefix, is at most the quantity in~\eqref{eq:init-regret-main}.
+\end{lemma}
+
+\begin{proof}
+The confidence event is obtained by the shared adaptive union bound in Appendix~\ref{app:notation}. The random failure of a scale test to see a signal is handled in expectation below, rather than being included as a statistical failure.
+
+\par\noindent\textbf{Scale descent.}\quad
+At scale $\varepsilon_j$, let $Z=\sum_i\zeta_i\theta_i$. An accurate estimate of $\langle\zeta/\sqrt d,\theta\rangle$ differs from $Z/\sqrt d$ by at most $\varepsilon_j/(4\sqrt d)$. A fire therefore implies $|Z|>\varepsilon_j/2$, and hence
+\[
+\bar\varepsilon\le2\|\theta\|_1\le2\sqrt s B
+\]
+on $E$. For $B=0$ this excludes every fire. For $B>0$, let $j_\star$ be the first nonnegative integer with $\varepsilon_{j_\star}<B/\sqrt s$. The strict inequality accommodates the strict firing threshold. Lemma~\ref{lem:signanti} and $\max_i|\theta_i|\ge B/\sqrt s$ imply that, at every scale $j\ge j_\star$, a fresh sign draw forces a fire on accurate estimation with probability at least $1/2$. Two draws miss with probability at most $1/4$.
+
+If the descent reaches $j_\star+m$ on $E$, all preceding $m$ eligible scale tests must have missed their independent sign witnesses. Thus
+\[
+\Prob(E\cap\{\text{reach }j_\star+m\})\le4^{-m}.
+\]
+This is a bound on a joint event and does not condition the signs on the global accuracy event. It remains valid if fresh latent signs extend the process beyond the actual horizon. If $\bar\varepsilon$ denotes the first fired scale of that extension, geometric summation gives
+\begin{equation}\label{eq:init-overshoot}
+\E\left[\frac{B}{\bar\varepsilon}\mathbf1_E\right]
+\le C\left(\sqrt s+\frac{B}{\varepsilon_0}\right).
+\end{equation}
+For $j_\star>0$, $\varepsilon_{j_\star}\ge B/(2\sqrt s)$; for $j_\star=0$, the second term retains the possible overshoot already present at the initial scale.
+
+A scale test costs $O(\max\{1,\sigma\sqrt d/\varepsilon_j\}L_T)$ rounds, each with regret at most $2B$. There are $O(L_T)$ scales above $\sigma\sqrt d$, costing $O(BL_T^2)$. Below that scale, inverse precision grows geometrically. Equation~\eqref{eq:init-overshoot}, or the same reach-tail sum applied to the executed prefix, bounds the remaining expected scale-descent regret by
+\[
+O(\sqrt{sd}\,\sigma L_T)+O(BL_T/(\sqrt d T)).
+\]
+The second term uses $\varepsilon_0=\sigma dT$ and is absorbed by the norm-dependent term in~\eqref{eq:init-regret-main}.
+
+\par\noindent\textbf{Norm trigger and output accuracy.}\quad
+A completed bisection output at resolution $\widetilde\varepsilon_j$ obeys
+\[
+\|\hat\theta^{(j)}-\theta\|_2\le\sqrt{2s}\,\widetilde\varepsilon_j.
+\]
+At the first trigger $J$, the reverse triangle inequality gives
+\[
+B\ge11\sqrt{2s}\,\widetilde\varepsilon_J.
+\]
+If $J\ge1$, the preceding completed nontriggering stage gives
+\[
+B\le13\sqrt{2s}\,\widetilde\varepsilon_{J-1}
+=26\sqrt{2s}\,\widetilde\varepsilon_J.
+\]
+If $J=0$, the correct inverse-scale envelope is instead $B/\bar\varepsilon$. Combining these cases with \eqref{eq:init-overshoot} yields
+\begin{equation}\label{eq:init-trigger-envelope}
+\E\left[\frac{B}{\widetilde\varepsilon_J}\mathbf1_E\right]
+\le C\left(\sqrt s+\frac{B}{\varepsilon_0}\right).
+\end{equation}
+In particular, a two-sided deterministic estimate $\widetilde\varepsilon_J=\Theta(B/\sqrt s)$ is unnecessary and would overlook $J=0$ overshoot.
+
+The two additional stages give
+\[
+\|\hat\theta_0-\theta\|_2
+\le\frac{\sqrt{2s}\,\widetilde\varepsilon_J}{4}
+\le B/44.
+\]
+This also implies $|\hat B-B|\le B/44$ and a nonzero output when $B>0$. Soundness gives $\hat S_0\subseteq S$. Since $B\rho_0/4=B/44$, the initial invariant follows.
+
+\par\noindent\textbf{Bisection cost and truncated stages.}\quad
+The arbitrary-scale bound of Appendix~\ref{app:identification} gives, for a full stage at resolution $\varepsilon$,
+\[
+O\left(\frac{\sqrt{sd}\,\sigma}{\varepsilon}L_T^2
++s\lambda_d L_T^2\right)
+\]
+rounds. The inverse-resolution costs form a geometric series through the trigger and the two additional stages. Multiplying by $2B$ and applying \eqref{eq:init-trigger-envelope} bounds their expected regret by
+\[
+O(s\sqrt d\,\sigma L_T^2)
++O\left(\frac{B\sqrt{s/d}}{T}L_T^2\right).
+\]
+The latter is absorbed by $Cs\lambda_d BL_T^3$.
+
+Because $\bar\varepsilon\le2\sqrt s B$, the norm trigger occurs within $O(\log(2s))$ completed bisection stages on $E$. Their unit-query floors therefore contribute $O(s\lambda_d BL_T^3)$.
+
+The same envelopes cover horizon exhaustion. In the first norm-trigger stage there is no preceding nontrigger; bound its executed prefix using $B/\bar\varepsilon$ and \eqref{eq:init-overshoot}. In each later attempted stage, the preceding completed nontrigger supplies $B\le26\sqrt{2s}\,\widetilde\varepsilon_j$. If the horizon ends after the trigger, either extra stage costs at most its full-stage envelope. A prefix only removes nonnegative regret, so no unfinished estimate is required by the argument. Finally, $\Prob(E^c)\le\delta_T$ and $Z_T\le2BT$ bound the failure contribution by $2BT\delta_T$, which is absorbed by the norm term. Adding the scale-descent and bisection contributions proves the result.
+\end{proof}
+
+\subsection{Normalized probes and analytic correction}
+For $\nu(z)=z/\|z\|_2$, differentiation at a unit vector gives
+\[
+D\nu_{\hat x}[u]=(I-\hat x\hat x^\top)u=P_\perp u.
+\]
+Thus normalization keeps the tangent component to first order. The normalization retraction has this derivative on tangent increments~\citep[Examples~3.6.1 and 4.1.1]{AbsilEtAl2008}; our formulas also retain the radial overlap when $u$ is not tangent. Throughout the probe calculations, write $a=\langle\hat x,\theta\rangle$, $b=\langle u,\theta\rangle$ and $c=\langle\hat x,u\rangle$.
+\begin{lemma}\label{lem:subopt}
+In the setting of Lemma~\ref{lem:probe}, let $B=\|\theta\|_2$ and suppose that $\Delta(\hat x)=B-a\le\bar\Delta\le B$. For either sign and $0<\gamma\le1/4$,
+\[
+\Delta(x_{\pm\gamma})\le\bar\Delta+\gamma\sqrt{2B\bar\Delta}+3B\gamma^2.
+\]
+For $0<\bar\Delta\le B/16$, the choice $\gamma=\sqrt{\bar\Delta/B}$ bounds the regret of each probe by $6\bar\Delta$. If $\bar\Delta=0$, then $\hat x$ is optimal.
+\end{lemma}
+
+\begin{algorithm}[ht]
+\caption{\textsc{ProbeEstimate}$(\hat x,u,\gamma,\eta,\delta)$} \label{alg:probeest}
+\begin{algorithmic}[1]
+\State $x_{\pm\gamma}\gets(\hat x\pm\gamma u)/\|\hat x\pm\gamma u\|_2$
+\State $\hat\mu_+\gets\mathrm{QME}(x_{+\gamma},\ \gamma\eta,\ \delta/2)$;\quad $\hat\mu_-\gets\mathrm{QME}(x_{-\gamma},\ \gamma\eta,\ \delta/2)$
+\State \Return $\widehat D_\gamma(u)\gets(\hat\mu_+-\hat\mu_-)/(2\gamma)$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{lemma}\label{lem:probeest}
+\textsc{ProbeEstimate}$(\hat x,u,\gamma,\eta,\delta)$ (Algorithm~\ref{alg:probeest}) returns an estimate that, with probability at least $1-\delta$, satisfies $|\widehat D_\gamma(u)-D_\gamma|\le\eta$, where $D_\gamma$ is the differenced functional of Lemma~\ref{lem:probe}. Its exact fixed-budget cost is
+\[
+2\left\lceil
+\Cq\max\left\{1,\frac{\sigma}{\gamma\eta}\right\}
+\log\frac{2}{\delta}
+\right\rceil
+\]
+rounds, and both actions are the local perturbations $x_{\pm\gamma}$ of Lemma~\ref{lem:subopt}.
+\end{lemma}
+
+\begin{proof}
+Each QME call errs by at most $\gamma\eta$ with probability at least $1-\delta/2$; dividing the difference by $2\gamma$ gives $|\widehat D-D|\le(\gamma\eta+\gamma\eta)/(2\gamma)=\eta$. The cost is two QME calls at accuracy $\gamma\eta$.
+\end{proof}
+
+For the derivations of~\eqref{eq:corrected-main} and~\eqref{eq:probecorrbound}, fix $c$ and abbreviate $\beta_n(c)$, $P_\ell(c,z)$ and $Q_\ell(c,z)$ as $\beta_n$, $P_\ell(z)$ and $Q_\ell(z)$, respectively.
+
+Detection probes satisfy $\supp(u)\cap\supp(\hat x)=\emptyset$, so $c=0$ and~\eqref{eq:corrected-main} reduces to $\widehat D_\gamma(u)/Q_\ell(\gamma^2)$.
+
+
+
+
+\subsubsection{Raw probe bias}\label{app:sphere-probes}
+Write $q(t)=1+2ct+t^2$, $g(t)=q(t)^{-1/2}$, and $F(s)=(a+sb)\,g(s)$, so that $\langle x_{\pm\gamma},\theta\rangle=F(\pm\gamma)$ and $D_\gamma$ is the central (symmetric) difference quotient of $F$ at $0$:
+\[
+\begin{aligned}
+D_\gamma\;&=\;\frac{F(\gamma)-F(-\gamma)}{2\gamma}\\ &=\;a\cdot\frac{g(\gamma)-g(-\gamma)}{2\gamma}\;+\;b\cdot\frac{g(\gamma)+g(-\gamma)}{2}.
+\end{aligned}
+\]
+By Cauchy--Schwarz $|c|\le1$, so $g$ is the Legendre generating function $g(t)=\sum_{n\ge0}\beta_n t^n$ with $\beta_n=P_n(-c)$ and $|\beta_n|\le1$~\cite{AAR1999,DLMF}, the series converging absolutely for $|t|<1$. The central difference keeps the odd part of the series and the symmetric average keeps the even part:
+\[
+\begin{gathered}
+\frac{g(\gamma)-g(-\gamma)}{2\gamma}=\sum_{j\ge0}\beta_{2j+1}\gamma^{2j},\\ \frac{g(\gamma)+g(-\gamma)}{2}=\sum_{j\ge0}\beta_{2j}\gamma^{2j}.
+\end{gathered}
+\]
+The $j=0$ terms are $\beta_1=-c$ and $\beta_0=1$; bounding the remaining geometric tails by $|\beta_n|\le1$,
+\[
+\begin{gathered}
+\Bigl|\frac{g(\gamma)-g(-\gamma)}{2\gamma}-(-c)\Bigr|\;\le\;\sum_{j\ge1}\gamma^{2j} =\frac{\gamma^2}{1-\gamma^2},\\ \Bigl|\frac{g(\gamma)+g(-\gamma)}{2}-1\Bigr|\;\le\;\frac{\gamma^2}{1-\gamma^2}.
+\end{gathered}
+\]
+Since $D_\gamma=a\,\bigl(\tfrac{g(\gamma)-g(-\gamma)}{2\gamma}\bigr) +b\,\bigl(\tfrac{g(\gamma)+g(-\gamma)}{2}\bigr)$ and $b-ac=a\beta_1+b\beta_0$, the two displays give, with $|a|,|b|\le\|\theta\|_2$,
+\[
+\begin{aligned}
+\bigl|D_\gamma-(b-ac)\bigr| &\le\bigl(|a|+|b|\bigr)\frac{\gamma^2}{1-\gamma^2} \le\frac{2\|\theta\|_2\,\gamma^2}{1-\gamma^2}\\ &\le3\,\|\theta\|_2\,\gamma^2\qquad(\gamma\le\tfrac14),
+\end{aligned}
+\]
+using $1/(1-\gamma^2)\le16/15$. Finally $b-ac=\langle u,\theta\rangle-\langle\hat x,\theta\rangle\langle\hat x,u\rangle =\langle u,P_\perp\theta\rangle$.
+
+\subsubsection{Local probe regret}
+Since $g(t)=\sum_{n\ge0}\beta_n t^n$ with $\beta_0=1$, $\beta_1=-c$ and $|\beta_n|\le1$~\cite{AAR1999,DLMF}, we have $g(\pm\gamma)=1\mp c\gamma+r_\pm$ with $r_\pm=\sum_{n\ge2}\beta_n(\pm\gamma)^n$, so $|r_\pm|\le\sum_{n\ge2}\gamma^n=\gamma^2/(1-\gamma)\le\tfrac43\gamma^2$ for $\gamma\le\tfrac14$. Expanding,
+\[
+\begin{gathered}
+\langle x_{\pm\gamma},\theta\rangle=(a\pm\gamma b)\,g(\pm\gamma) =a\pm\gamma(b-ac)-bc\gamma^2+\rho,\\ |\rho|=|(a\pm\gamma b)\,r_\pm|\le(|a|+\gamma|b|)\tfrac43\gamma^2\le\tfrac53\|\theta\|_2\gamma^2 .
+\end{gathered}
+\]
+Hence, with $B=\|\theta\|_2$ and $|bc|\le B$,
+\[
+\Delta(x_{\pm\gamma})\le\Delta(\hat x)+\gamma\,|\langle u,P_\perp\theta\rangle|+\tfrac83 B\gamma^2.
+\]
+Since $\Delta(\hat x)=B-a\le\bar\Delta$, we have $|\langle u,P_\perp\theta\rangle|\le\|P_\perp\theta\|_2=\sqrt{(B-a)(B+a)}\le\sqrt{2B\bar\Delta}$. Substituting this estimate and using $\tfrac83\le3$ proves the first bound in Lemma~\ref{lem:subopt}. For $0<\bar\Delta\le B/16$, we may take $\gamma=\sqrt{\bar\Delta/B}\le1/4$. The bound then gives $\Delta(x_{\pm\gamma})\le(4+\sqrt2)\bar\Delta\le6\bar\Delta$.
+
+\subsubsection{Corrected probe bias}
+\paragraph{Coefficient bounds.} The roots are $t=-c\pm i\sqrt{1-c^2}$, of modulus $1$, so $q(t)=1+2ct+t^2$ is nonvanishing on the simply connected disk $|t|<1$ with $q(0)=1$; hence $q^{-1/2}$ has an analytic branch there \citep[Ch.~4, Sec.~4.4, Cor.~2]{Ahlfors1979}. Writing $q(t)=1-2(-c)t+t^2$, the classical Legendre generating function \citep[Sec.~6.4] {AAR1999} and \citep[Eq.~18.12.11]{DLMF},
+\[
+\frac{1}{\sqrt{1-2xt+t^2}}\;=\;\sum_{n\ge0}P_n(x)\,t^n\qquad(|t|<1,\ |x|\le1),
+\]
+identifies $\beta_n=P_n(-c)$; since $|c|\le1$ and $|P_n(x)|\le1$ on $[-1,1]$ \citep[Sec.~18.14(i), Eq.~18.14.1]{DLMF}, we obtain $|\beta_n|\le1$. \paragraph{Difference expansion.} $\langle x_t,\theta\rangle=(a+tb)\,g(t)$, whose coefficient of $t^{2j+1}$ is $a\beta_{2j+1}+b\beta_{2j}$; the symmetric difference $D_\gamma$ retains exactly these, the series converging absolutely for $|\gamma|<1$. The leading identity is $\beta_1+c\beta_0=0$. \paragraph{Stable correction.} First take $\widehat D_\gamma=D_\gamma$ to bound the analytic correction. Write $P,Q$ for $P_\infty(\gamma^2),Q_\infty(\gamma^2)$ and $P_\ell,Q_\ell$ for the truncations at the same argument. Substituting the difference expansion,
+\[
+\begin{aligned}
+\widehat O^{(\ell)}_\gamma-(b-ac) \;&=\;(a-\hat a)\,\frac{P_\ell+c\,Q_\ell}{Q_\ell}\\ &\quad+\frac{a\,(P-P_\ell)+b\,(Q-Q_\ell)}{Q_\ell}.
+\end{aligned}
+\]
+Use the Legendre bound $|\beta_n|\le1$ above. For $0<\gamma\le1/8$ the tails satisfy
+\[
+|P-P_\ell|+|Q-Q_\ell|\;\le\;2\sum_{j>\ell}\gamma^{2j}=\frac{2\gamma^{2\ell+2}}{1-\gamma^2};
+\]
+the cancellation $\beta_1+c\beta_0=0$ removes the $j=0$ term, leaving
+\[
+\begin{gathered}
+|P_\ell+cQ_\ell|\;\le\;\sum_{j\ge1}\bigl(|\beta_{2j+1}|+|c|\,|\beta_{2j}|\bigr)\gamma^{2j} \;\le\;\frac{2\gamma^2}{1-\gamma^2},\\ |Q_\ell-1|\;\le\;\sum_{j\ge1}\gamma^{2j}=\frac{\gamma^2}{1-\gamma^2},
+\end{gathered}
+\]
+so $Q_\ell\ge1-\gamma^2/(1-\gamma^2)\ge62/63$ and $1/Q_\ell\le63/62$. Combining with $|a|,|b|\le\|\theta\|_2$ and $1/(1-\gamma^2)\le64/63$,
+\[
+\begin{aligned}
+\bigl|\widehat O^{(\ell)}_\gamma-(b-ac)\bigr| &\le\frac{63}{62}\Bigl(\frac{2\gamma^2}{1-\gamma^2}\,|a-\hat a| +\frac{2\gamma^{2\ell+2}}{1-\gamma^2}\,\|\theta\|_2\Bigr)\\ &\le3\,|a-\hat a|\gamma^2+3\,\|\theta\|_2\gamma^{2\ell+2}.
+\end{aligned}
+\]
+Finally $b-ac=\langle u,\theta\rangle-\langle u,\hat x\rangle\langle\hat x,\theta\rangle =\langle u,P_\perp\theta\rangle$, and for $c=0$ the polynomial $q$ is even, hence so is $g$, and all odd $\beta_n$ vanish. If $|\widehat D_\gamma-D_\gamma|\le\eta$, the additional error is at most $\eta/Q_\ell\le5\eta/4$, giving the full statement of Lemma~\ref{lem:probecorr}.
+
+
+\subsection{Detection and invariant restoration}
+At phase $k$, the pool test below uses the parameters of Algorithm~\ref{alg:pdr}.
+
+\begin{algorithm}[ht]
+\caption{\textsc{ProbePoolTest}$(P,\tau,\delta')$} \label{alg:pooltest}
+\begin{algorithmic}[1]
+\State $r\gets|P|$;\quad $R\gets\lceil\log_2(2/\delta')\rceil$
+\For{$j=1,\dots,R$}
+  \State draw $\zeta^{(j)}\sim\mathrm{Unif}\{\pm1\}^{P}$;\quad $u_j\gets\zeta^{(j)}\odot\mathbf{1}_P/\sqrt r$
+  \State $\widehat O_j\gets\widehat O^{(\ell)}_{\gamma_k}(u_j)$ via
+  \Statex \hspace{\algorithmicindent}\textsc{ProbeEstimate}$(\hat x_k,u_j,\gamma_k,\tau/(10\sqrt r),\delta'/(2R))$
+\EndFor
+\State \Return \textsc{NonEmpty} if $\max_j|\widehat O_j|>\tau/(2\sqrt r)$, else \textsc{Empty}
+\end{algorithmic}
+\end{algorithm}
+
+\begin{lemma}\label{lem:pooltest}
+Fix a phase-$k$ execution of Algorithm~\ref{alg:pdr} with $\gamma_k=\rho_k/8$ and $\ell=\lceil\log_2(sd)\rceil+4$. Suppose that $\Delta(\hat x_k)\le\|\theta\|_2\rho_k^2/8$ and $3\|\theta\|_2\gamma_k^{2\ell+2}\le\tau_k/(8\sqrt d)$. The first bound follows from the phase invariant, and the second is verified in the proof of Lemma~\ref{lem:ballphase}. Set $\tau=\tau_k$, take $0<\delta'<1$ and let $P\subseteq U_k=[d]\setminus\hat S_k$ have size $r=|P|>1$. With probability at least $1-\delta'$, the following guarantees hold.
+\begin{enumerate}[label=(\roman*),itemsep=1pt]
+\item if \textsc{ProbePoolTest} returns \textsc{NonEmpty}, then $P\cap\supp(\theta)\neq\emptyset$, a new support component, since $P\cap\hat S_k=\emptyset$;
+\item if it returns \textsc{Empty}, then $\max_{i\in P}|\theta_i|<\tau$.
+\end{enumerate}
+Its exact fixed-budget cost is
+\[
+2R\left\lceil
+\Cq\max\left\{1,\frac{10\sigma\sqrt r}{\gamma_k\tau}\right\}
+\log\frac{4R}{\delta'}
+\right\rceil
+\]
+rounds. By Lemma~\ref{lem:subopt}, each query at $x_{\pm\gamma_k}$ incurs regret at most $\|\theta\|_2\rho_k^2/2$.
+\end{lemma}
+
+\begin{proof}
+Since $\supp(u_j)\subseteq P\subseteq U_k$ and $\supp(\hat x_k)\subseteq\hat S_k$, we have $c=0$ and $\langle u_j,P_\perp\theta\rangle=\langle u_j,\theta\rangle=Z_j/\sqrt r$ with $Z_j=\sum_{i\in P}\zeta^{(j)}_i\theta_i$. On the event that all probe estimates meet their guarantee (failure $\le R\cdot\delta'/(2R)=\delta'/2$), each satisfies, by \eqref{eq:probecorrbound} with $\eta=\tau/(10\sqrt r)$ and the analytic-tail bound,
+\[
+\bigl|\widehat O_j-Z_j/\sqrt r\bigr|\;\le\;\frac{\tau}{8\sqrt r}+\frac{\tau}{8\sqrt d}\;\le\;\frac{\tau}{4\sqrt r}.
+\]
+(i) \textsc{NonEmpty} forces some $|\widehat O_j|>\tau/(2\sqrt r)$, hence $|Z_j|>\bigl(\tau/(2\sqrt r)-\tau/(4\sqrt r)\bigr)\sqrt r=\tau/4>0$, which requires $P\cap\supp(\theta)\neq\emptyset$. (ii) If $\max_{i\in P}|\theta_i|\ge\tau$, then by Lemma~\ref{lem:signanti} each repetition independently has $|Z_j|\ge\tau$ with probability at least $1/2$, whence $|\widehat O_j|\ge\tau/\sqrt r-\tau/(4\sqrt r)=3\tau/(4\sqrt r)>\tau/(2\sqrt r)$ and the test fires; all $R$ repetitions miss with probability at most $2^{-R}\le\delta'/2$. A union bound gives the claim. The cost is $R$ repetitions of two QME calls at accuracy $\gamma_k\cdot\tau/(10\sqrt r)$, and the regret bound on the actions is Lemma~\ref{lem:subopt} under the invariant $\mathcal{I}_k$.
+\end{proof}
+
+The recursion and singleton rule are specified in Algorithm~\ref{alg:pdr}. Lemma~\ref{lem:ballphase} proves their accuracy jointly with the subsequent coordinate reconstruction.
+
+For the phase analysis, let $\mathcal I_k$ denote~\eqref{eq:ball-invariant-main} together with the support and normalized-direction relations $\supp(\hat\theta_k)\subseteq\hat S_k\subseteq S$ and $\hat x_k=\hat\theta_k/\|\hat\theta_k\|_2$. The phase parameters and updates are those of Algorithm~\ref{alg:pdr}, and the initialization's norm estimate satisfies Lemma~\ref{lem:initialization}. For coordinate reconstruction, write $a_k=\langle\hat x_k,\theta\rangle$ and $c_i=\langle\hat x_k,e_i\rangle$. By Lemma~\ref{lem:smooth}, $\mathcal I_k$ gives $\Delta(\hat x_k)\le B\rho_k^2/8$.
+
+
+\begin{lemma}[One-phase guarantee]\label{lem:ballphase}
+Suppose initialization has succeeded and the phase-$k$ invariant $\mathcal I_k$ holds. On the joint event of the phase's statistical guarantees, detection adds only elements of $S$ and, upon completion, finds every unresolved $i$ with $|\theta_i|\ge\tau_k$. Completing the reconstruction restores $\mathcal I_{k+1}$. Every query of the phase has regret at most $B\rho_k^2/2$, and its total regret is at most
+\[
+Cs\sqrt d\,\sigma L_T^2
++Cs\lambda_d B\rho_k^2 L_T^2.
+\]
+The same envelope bounds an executed prefix of the phase.
+\end{lemma}
+\begin{proof}
+\par\noindent\textbf{Accuracy budget.}\quad
+Since $\hat B\ge(43/44)B$, $\rho_k\le1/11$ and $\ell=\lceil\log_2(sd)\rceil+4$, direct substitution gives
+\[
+3B(\rho_k/8)^{2\ell+2}
+\le\frac{\hat B\rho_k}{128\sqrt{2sd}}
+=\frac{\tau_k}{8\sqrt d}.
+\]
+Detection probes have $c=0$, so no incumbent-mean error enters their correction. Lemma~\ref{lem:pooltest} therefore applies. At a singleton, use $\eta=\tau_k/5$ and the sharper bound $Q_\ell^{-1}\le63/62$ established above. To bound the analytic tail, write $n=\lceil\log_2(sd)\rceil$, so $\ell=n+4$ and $\sqrt s\le2^{n/2}$. Then
+\[
+\begin{aligned}
+\frac{3B\gamma_k^{2\ell+2}}{\tau_k}
+&=6\sqrt{2s}\frac{B}{\hat B}\gamma_k^{2n+9}\\
+&\le\frac{264\sqrt2}{43\cdot88^9}
+\left(\frac{\sqrt2}{88^2}\right)^n
+<\frac1{128}.
+\end{aligned}
+\]
+Thus the corrected singleton estimate has error at most
+\[
+\left(\frac{63}{310}+\frac1{128}\right)\tau_k
+<\frac{\tau_k}{4}.
+\]
+The certification condition $|\widehat O|\ge3\tau_k/4$ therefore gives soundness and includes every $|\theta_i|\ge\tau_k$.
+
+For refinement use \textsc{ProbeEstimate} with $\eta=\tau_k/5$ and a shared estimate satisfying $|\hat a_k-a_k|\le\tau_k/2$. Reconstruct each coordinate by adding $c_i\hat a_k$. Equation~\eqref{eq:probecorrbound} gives
+\[
+\begin{aligned}
+|\hat\theta_{k+1,i}-\theta_i|
+&\le\frac{\tau_k}{4}
++3\frac{\tau_k}{2}\gamma_k^2
++\frac{\tau_k}{8\sqrt d}
++\frac{\tau_k}{2}\\
+&\le\tau_k,
+\end{aligned}
+\]
+where $\gamma_k\le1/88$. This display retains the analytic-tail term explicitly.
+
+Every omitted support coordinate has magnitude below $\tau_k$, and $\hat S_{k+1}\subseteq S$. The two error sets partition $S$, so
+\[
+\|\hat\theta_{k+1}-\theta\|_2^2
+\le s\tau_k^2
+\le\frac{(45/44)^2 B^2\rho_k^2}{512}
+\le\left(\frac{B\rho_{k+1}}4\right)^2.
+\]
+The estimate is nonzero, completing the invariant induction.
+
+\par\noindent\textbf{Queries and regret.}\quad
+Lemma~\ref{lem:smooth} and $\mathcal I_k$ give incumbent regret at most $B\rho_k^2/16$, and hence also the looser $B\rho_k^2/8$. Lemma~\ref{lem:subopt} with $\gamma_k=\rho_k/8$ bounds the local probe regret by $B\rho_k^2/2$.
+
+At depth $j$ there are at most $\min(2^j,2s)$ tested pools. The pool cost in Lemma~\ref{lem:pooltest}, together with the level sum in Appendix~\ref{app:identification}, gives
+\[
+N_{k,\rm detect}
+\le C\frac{s\sqrt d\,\sigma}{B\rho_k^2}L_T^2
++Cs\lambda_d L_T^2.
+\]
+Refining at most $s$ coordinates costs
+\[
+N_{k,\rm refine}
+\le C\frac{s^{3/2}\sigma}{B\rho_k^2}L_T+CsL_T.
+\]
+The shared incumbent estimate costs
+\[
+N_{k,\rm incumbent}
+\le C\frac{\sigma\sqrt s}{B\rho_k}L_T+CL_T.
+\]
+Multiply by the corresponding per-query regret. Since $s\le d$ and $\rho_k\le1$, all precision-dependent contributions are bounded by $Cs\sqrt d\,\sigma L_T^2$, and the query floors by $Cs\lambda_d B\rho_k^2L_T^2$. Truncation removes nonnegative regret terms and returns no unfinished estimate, so the same envelope covers the last prefix.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{prop:horizonfree}}\label{app:proof-sphere}
+For $T=1$, $Z_1\le2B$ is absorbed by the stated norm term with positive logarithms. For $T\ge2$, take $\delta=\delta_T=T^{-2}$. If $B=0$, regret is identically zero. For $B>0$, Lemma~\ref{lem:initialization} covers every initialization outcome, including budget exhaustion. If initialization finishes on the good event, it establishes $\mathcal I_0$ and a nonempty support, and Lemma~\ref{lem:ballphase} applies inductively thereafter.
+
+Every completed phase contains a coordinate-refinement request because the detected sets only grow. Its deterministic budget is at least a constant multiple of $\sigma/(\gamma_k\tau_k)$, and hence of $\sigma4^k/B$. If phase $K$ starts, the preceding completed requests therefore require a geometric sum of these budgets. It follows that the number of started phases is
+\[
+O\left(\log\left(2+\frac{TB}{\sigma}\right)\right).
+\]
+The bound includes phases for which the unit-query floor dominates; when $B/\sigma$ is large, this logarithm also bounds their number.
+
+Summing Lemma~\ref{lem:ballphase} over started phases gives
+\[
+Cs\sqrt d\,\sigma L_T^2\log\left(2+\frac{TB}{\sigma}\right)
++Cs\lambda_d BL_T^2\sum_{k\ge0}\rho_k^2.
+\]
+The squared angular scales sum geometrically. Adding the initialization bound and the failure contribution $2BT\delta_T$ proves
+\[
+\Reg(T)\le Cs\sqrt d\,\sigma L_T^2\log\left(2+\frac{TB}{\sigma}\right)
++Cs\lambda_d BL_T^3.
+\]
+For nonzero $\theta$, the ball optimum is attained on the sphere and every algorithmic action is a sphere action, so the upper guarantee transfers to $B_2^d$.
+
+\section{Lower Bounds in the Canonical Staged Model}\label{app:lower}
+
+The lower bounds concern a specified reward synthesizer and a measurement-separated learner. They separately constrain support identification and cumulative regret. The cube hard family hides independent coordinate signs; the ball hard family hides a small orthogonal direction among $d-1$ possible coordinates. Both arguments compare transcript distributions through a full-unitary hybrid bound.
+
+For classical distributions use $\mathrm{TV}(P,Q)=\tfrac12\|P-Q\|_1$; for quantum states use $D(\rho,\rho')=\tfrac12\|\rho-\rho'\|_{\rm tr}$. A measurement cannot increase trace distance, and any bounded statistic satisfies $|\E_P f-\E_Q f|\le2\|f\|_\infty\mathrm{TV}(P,Q)$~\citep[Theorem~3.4 and Corollary~3.40]{Watrous2018}.
+
+\subsection{Oracle completion and staged hybrid}
+\begin{assumption}\label{ass:canonical}
+Fix $\sigma>0$ and a normalized reference vector $\varphi_0\in L^2(\R)$ independent of the parameter. In $\mathbb C^2\otimes L^2(\R)$ set $|0\rangle=|0\rangle_{\rm flag}\otimes|\varphi_0\rangle$. For each $(x,\theta)$ define
+\[
+|\psi_{x,\theta}\rangle:=|1\rangle\otimes\!\int\!\sqrt{\mathcal{N}\bigl(y;\langle x,\theta\rangle,\sigma^2\bigr)}\,|y\rangle\,dy
+\]
+so that $\langle0|\psi_{x,\theta}\rangle=0$. The integral denotes the normalized Gaussian wavefunction in the generalized outcome basis. This is an exact continuous-variable oracle; no finite-register discretization is implicit in the definition. The canonical Gaussian synthesizer is the Givens rotation carrying $|0\rangle$ to $|\psi_{x,\theta}\rangle$,
+\[
+\begin{aligned}
+U_{x,\theta}:={}&I-|0\rangle\langle0|-|\psi_{x,\theta}\rangle\langle\psi_{x,\theta}|\\
+&+|\psi_{x,\theta}\rangle\langle0|-|0\rangle\langle\psi_{x,\theta}|,
+\end{aligned}
+\]
+the identity on the orthocomplement of $\mathrm{span}\{|0\rangle,|\psi_{x,\theta}\rangle\}$. On that two-dimensional span,
+$U_{x,\theta}|0\rangle=|\psi_{x,\theta}\rangle$ and
+$U_{x,\theta}|\psi_{x,\theta}\rangle=-|0\rangle$, so the displayed operator is unitary. The algorithm is granted $U_{x,\theta}$, its inverse, and controlled versions, one access per round as in Assumption~\ref{ass:oracle}. Measuring the data register of $U_{x,\theta}|0\rangle$ produces a sample from $\mathcal N(\langle x,\theta\rangle,\sigma^2)$. The full unitary completion is fixed because the hybrid argument must control its action on arbitrary input states, not only on $|0\rangle$.
+\end{assumption}
+
+\begin{lemma}\label{lem:opdist}
+For the canonical synthesizer, the output states have overlap equal to the Bhattacharyya coefficient of the two reward Gaussians, $\langle\psi_{x,\theta}|\psi_{x,\theta'}\rangle=\exp\bigl(-\langle x,\theta-\theta'\rangle^2/(8\sigma^2)\bigr)=:F$. Consequently, with the absolute constant $c_0=\tfrac12$ and writing $|\psi\rangle=|\psi_{x,\theta}\rangle$, $|\psi'\rangle=|\psi_{x,\theta'}\rangle$,
+\[
+\tfrac12\bigl\||\psi\rangle\!\langle\psi|-|\psi'\rangle\!\langle\psi'|\bigr\|_{\mathrm{tr}}
+=\sqrt{1-F^2}\le\frac{c_0\,|\langle x,\theta-\theta'\rangle|}{\sigma},
+\]
+and, for the Givens completion, the same gap controls the full operator distance,
+\[
+\bigl\|U_{x,\theta}-U_{x,\theta'}\bigr\|_{\mathrm{op}}\le\frac{3\,c_0\,|\langle x,\theta-\theta'\rangle|}{\sigma},
+\]
+a bound inherited verbatim by inverses and controlled versions.
+\end{lemma}
+
+\begin{lemma}\label{lem:hybrid}
+Let $\mathsf{A}$ be any staged algorithm. In stage $k$ it selects an action $x_k$ and a query count $N_k$ as a classical, possibly randomized function of the classical transcript $H_{k-1}$, initializes a fresh quantum workspace, applies $N_k$ calls to $U_{x_k,\cdot}$, its inverse, or a controlled version (with arbitrary $\theta$-independent gates interleaved), then measures and discards the workspace, appending only the classical outcome to form $H_k$; no quantum state is retained between stages. On the expanded timeline, with $x_t=x_k$ for each of the $N_k$ query rounds of stage $k$ and $T=\sum_k N_k$, let $p,p'$ be the output distributions under $\theta,\theta'$. Then
+\[
+\mathrm{TV}(p,p')\;\le\;\frac{6c_0}{\sigma} \sum_{t=1}^{T}\E_{\theta}\bigl[\,|\langle x_t,\theta-\theta'\rangle|\,\bigr],
+\]
+where $\E_\theta$ is taken under the run with oracle parameter $\theta$ throughout.
+\end{lemma}
+
+As in the staged reward access of \citet{WanEtAl2022}, each action is chosen classically. The stage structure permits coherence within each QME batch and carries only classical information between batches.
+
+\subsection{Support-identification cost}
+\begin{theorem}\label{thm:lbball}
+Let $\mathsf{A}$ be any staged algorithm with access to the canonical oracle of Assumption~\ref{ass:canonical} that plays actions $x_t\in B_2^d$ and, for every $s$-sparse $\theta$ ($s\ge1$), outputs support information satisfying Theorem~\ref{thm:bisect}(a)--(b) at resolution $\varepsilon$ with probability at least $2/3$. Then its round count satisfies
+\[
+T\;\ge\;\frac{\sigma\sqrt{d}}{36\,c_0\,\varepsilon}.
+\]
+\end{theorem}
+
+The proof extends from the ball to an action set with bounded total coordinate weight.
+
+\begin{corollary}\label{cor:lbgeneral}
+Let $\cA\subseteq\R^d$ have finite, nonzero pooling capacity $L_{\cA}:=\sup_{x\in\cA}\|x\|_1$. Under the support-identification hypotheses of Theorem~\ref{thm:lbball}, with actions restricted to $\cA$, its proof uses $\sum_t\E_0\|x_t\|_1\le TL_{\cA}$ in place of $T\sqrt d$ and yields
+\[
+T\;\ge\;\frac{1}{36\,c_0}\cdot\frac{d}{L_{\cA}}\cdot \frac{\sigma}{\varepsilon}.
+\]
+Theorem~\ref{thm:lbball} is the case $\cA=B_2^d$, for which $\sup_{x\in B_2^d}\|x\|_1=\sqrt d$.
+\end{corollary}
+
+\begin{remark}\label{rem:dichotomy}
+The reciprocal pooling capacity $d/L_{\cA}$ is $\sqrt d$ on the ball and $1$ on the cube. Thus Theorem~\ref{thm:lbball} identifies the ball's search factor for fixed sparsity, up to logarithms, whereas the cube bound constrains the precision cost but leaves its sparsity and logarithmic dimension factors unresolved. These are statements about support-identification queries, not cumulative regret.
+\end{remark}
+
+\begin{openproblem}\label{op:directsum}
+Determine the optimal sparsity dependence of identification in this staged model. For $0<\varepsilon\le\sigma$, the ball upper bound is $\widetilde O(\sqrt{sd}\,\sigma/\varepsilon)$, while the single-spike argument gives $\Omega(\sqrt d\,\sigma/\varepsilon)$. A blockwise direct-sum or direct-product argument must account for the information acquired across several hidden coordinates; a single-pair hybrid does not establish such a bound. Strong direct-product techniques such as those of \citet{KSW2007} suggest one possible direction.
+\end{openproblem}
+
+\subsection{Finite-horizon regret bounds}
+The next results quantify cumulative regret directly, with finite-horizon minima that make the instance scale explicit.
+
+\begin{theorem}\label{thm:cubereglb}
+Let $\{-1,0,1\}^d\subseteq\cA\subseteq[-1,1]^d$, and let $\mathsf{B}$ be any staged algorithm with access to the canonical oracle of Assumption~\ref{ass:canonical} whose expected regret is at most $R$ on every $s$-sparse instance $\theta$ with $\|\theta\|_\infty=\mu$. Then, for every $1\le s\le d$, every $\mu>0$, and every $T\ge1$,
+\[
+R\;\ge\;\frac{s}{2}\,\min\Bigl\{\mu T,\ \frac{\sigma}{12c_0}\Bigr\}.
+\]
+In particular, taking $\mu=\sigma/(12c_0T)$ and $c_0=\tfrac12$: for every algorithm and every horizon there is an $s$-sparse $\theta$ with $\|\theta\|_\infty=\sigma/(6T)$ on which $\Reg(T)\ge s\sigma/12$.
+\end{theorem}
+
+For the cube hard family, regret is a sum of nonnegative coordinate losses. Pairing each sign vector with a one-coordinate sign flip therefore yields a direct sum over $s$ coordinates, even though the analogous identification direct sum remains open.
+
+\begin{theorem}\label{thm:reglb}
+There is an absolute constant $d_0$ ($d_0=3200$ suffices) such that the following holds for all $d\ge d_0$, $s\ge2$, $\mu>0$, $T\ge1$. Let $\mathsf{B}$ be any staged algorithm with access to the canonical oracle of Assumption~\ref{ass:canonical} that plays actions $x_t\in\cA=B_2^d$ and whose expected regret is at most $R$ on every $s$-sparse instance $\theta$ with $\mu\le\|\theta\|_2\le2\mu$. Then
+\[
+R\;\ge\;\min\Bigl\{\frac{\sqrt{d}\,\sigma}{1536\,c_0},\ \frac{T\mu}{1024}\Bigr\}.
+\]
+\end{theorem}
+
+\begin{remark}\label{rem:oracleclass}
+The upper algorithms use the reward-access interface of Assumption~\ref{ass:oracle}. The lower bounds in this section fix the canonical Gaussian completion and the measurement-separated class of Lemma~\ref{lem:hybrid}. They constrain the displayed $d$ and $\sigma$ dependencies in their stated instance and horizon regimes. The Gaussian construction is continuous variable, whereas the source-code primitive in Theorem~\ref{thm:qmc} is stated for its source representation. A finite-register comparison requires a separate discretization and implementation argument.
+\end{remark}
+
+\begin{openproblem}\label{op:gapfreelb}
+Close the remaining sparsity and horizon gaps. In the large-horizon regime, the cube bounds leave a factor $s$ between their leading sparsity terms, and the ball bounds compare $\Omega(\sqrt d\,\sigma)$ with $\widetilde O(s\sqrt d\,\sigma)$. Establishing a growing horizon lower bound for these continuous action sets requires an additional argument beyond the finite-scale hard families used here.
+\end{openproblem}
+
+\subsection{Proof of Lemma~\ref{lem:opdist}}
+Write $\mu=\langle x,\theta\rangle$, $\mu'=\langle x,\theta'\rangle$, $\delta=\mu-\mu'$, and $\phi_m(y)=\mathcal N(y;m,\sigma^2)$. The synthesizer prepares $|\psi_{x,\theta}\rangle=|1\rangle_{\mathrm{flag}}\otimes\int\sqrt{\phi_\mu(y)}\,|y\rangle\,dy$; the flag, and any purifying register depending only on the outcome $y$, is identical for $\theta$ and $\theta'$ and cancels in the overlap, so
+\[
+\begin{aligned}
+&\langle\psi_{x,\theta}|\psi_{x,\theta'}\rangle =\int\sqrt{\phi_\mu(y)\,\phi_{\mu'}(y)}\,dy\\ &\quad=(2\pi\sigma^2)^{-1/2}\!\int\exp\!\Bigl(-\frac{(y-\mu)^2+(y-\mu')^2}{4\sigma^2}\Bigr)dy .
+\end{aligned}
+\]
+Completing the square with $(y-\mu)^2+(y-\mu')^2=2\bigl(y-\tfrac{\mu+\mu'}{2}\bigr)^2 +\tfrac{\delta^2}{2}$ and $\int(2\pi\sigma^2)^{-1/2}e^{-(y-m)^2/2\sigma^2}\,dy=1$ leaves $F=\langle\psi_{x,\theta}|\psi_{x,\theta'}\rangle=e^{-\delta^2/8\sigma^2}$, the Bhattacharyya coefficient. For pure states $\tfrac12\bigl\||\psi\rangle\!\langle\psi|-|\psi'\rangle\! \langle\psi'|\bigr\|_{\mathrm{tr}}=\sqrt{1-F^2}$ \citep[Eq.~(1.184)]{Watrous2018} and $\|\,|\psi\rangle-|\psi'\rangle\|_2 =\sqrt{2-2F}$. Since $F\in(0,1]$, the elementary inequality $1-e^{-t}\le t$ gives
+\[
+\begin{gathered}
+1-F^2=1-e^{-\delta^2/4\sigma^2}\le\frac{\delta^2}{4\sigma^2},\\ 2-2F=2\bigl(1-e^{-\delta^2/8\sigma^2}\bigr)\le\frac{\delta^2}{4\sigma^2},
+\end{gathered}
+\]
+and taking square roots yields both bounds with the absolute constant $c_0=\tfrac12$; the identities are exact in the continuous-variable model of Assumption~\ref{ass:canonical}.
+
+For the operator-norm clause, write $|\psi\rangle=|\psi_{x,\theta}\rangle$, $|\psi'\rangle=|\psi_{x,\theta'}\rangle$, both orthogonal to $|0\rangle$ by the flag, and $\eta:=\bigl\||\psi\rangle-|\psi'\rangle\bigr\|_2=\sqrt{2-2F}$. Subtracting the two Givens rotations of Assumption~\ref{ass:canonical}, the terms in $I$ and $|0\rangle\langle0|$ cancel:
+\[
+\begin{aligned}
+U_{x,\theta}-U_{x,\theta'} \;=\;&-\bigl(|\psi\rangle\langle\psi|-|\psi'\rangle\langle\psi'|\bigr)\\ &+\bigl(|\psi\rangle-|\psi'\rangle\bigr)\langle0| -|0\rangle\bigl(\langle\psi|-\langle\psi'|\bigr).
+\end{aligned}
+\]
+The last two terms are rank one with operator norm $\eta$ each; for the first, $\bigl\||\psi\rangle\langle\psi|-|\psi'\rangle\langle\psi'|\bigr\|_{\mathrm{op}}=\sqrt{1-F^2}\le\eta$, since $1-F^2\le2(1-F)=\eta^2$. Hence $\|U_{x,\theta}-U_{x,\theta'}\|_{\mathrm{op}}\le3\eta\le3c_0\,|\langle x,\theta-\theta'\rangle|/\sigma$, since $\eta=\sqrt{2-2F}\le c_0|\langle x,\theta-\theta'\rangle|/\sigma$ as established above. Inverses satisfy $\|U^\dagger-U'^\dagger\|_{\mathrm{op}}=\|U-U'\|_{\mathrm{op}}$, and controlled versions $\mathrm{ctrl}\,U-\mathrm{ctrl}\,U'=|1\rangle\langle1|\otimes(U-U')$, so both inherit the bound.
+
+\subsection{Proof of Lemma~\ref{lem:hybrid}}
+Apply the hybrid method~\citep{BBBV1997} using the full-unitary bound in Lemma~\ref{lem:opdist}. Within a stage, fix the transcript $H_{k-1}=h$ that reaches stage $k$; it determines the action $x_k=x(h)$, the count $N_k=N(h)$, and every $\theta$-independent gate, and the fresh workspace begins in the same state under $\theta$ and $\theta'$. Let $\rho_j$ be the stage's premeasurement state when its first $j$ oracle calls use $\theta$ and the remaining $N_k-j$ use $\theta'$. Write $U=U_{x_k,\cdot}$. Adjacent hybrids apply a single differing call $W\in\{U,U^\dagger,\mathrm{ctrl}\,U,\mathrm{ctrl}(U^\dagger)\}$ to a common state. By the elementary bound $\|W\varrho W^\dagger-W'\varrho W'^\dagger\|_{\mathrm{tr}}\le2\|W-W'\|_{\mathrm{op}}$~\cite{NC2010} and Lemma~\ref{lem:opdist},
+\[
+\begin{aligned}
+\|\rho_j-\rho_{j-1}\|_{\mathrm{tr}}
+&\;\le\;2\|W_{x_k,\theta}-W_{x_k,\theta'}\|_{\mathrm{op}}\\
+&\;\le\;\frac{6c_0}{\sigma}\,|\langle x_k,\theta-\theta'\rangle|.
+\end{aligned}
+\]
+Telescoping over the $N_k$ calls and contracting the terminal measurement to total variation by the Holevo--Helstrom theorem \citep[Theorem~3.4]{Watrous2018}, the two conditional laws of stage $k$'s classical output given $h$ differ by at most $(6c_0/\sigma)\,N_k\,|\langle x_k,\theta-\theta'\rangle|$.
+
+Across stages, hybridize the run one stage at a time. In the hybrid that switches stage $k$, every earlier stage runs under $\theta$ in both executions, so the prefix $H_{k-1}$ carries its genuine $\theta$-law and the later stages are a common classical process. Trace-norm contractivity under channels \citep[Corollary~3.40]{Watrous2018}, the triangle inequality over stages, and averaging over the $\theta$-prefix give
+\[
+\begin{aligned}
+\mathrm{TV}(p,p')
+&\;\le\;\frac{6c_0}{\sigma}\,\E_\theta\Bigl[\sum_k N_k\,|\langle x_k,\theta-\theta'\rangle|\Bigr]\\
+&\;=\;\frac{6c_0}{\sigma}\sum_{t=1}^{T}\E_\theta\bigl[|\langle x_t,\theta-\theta'\rangle|\bigr],
+\end{aligned}
+\]
+capped at $1$ as a total variation. No quantum state crosses a stage boundary, so the bound needs no coherence beyond the $N_k$ calls of a single stage.
+\subsection{Proof of Theorem~\ref{thm:lbball}}
+Consider the $1$-sparse instances $\theta^{(0)}=0$ and $\theta^{(i)}=2\varepsilon\,e_i$ for $i\in[d]$; all are valid inputs for every $s\ge1$. Fix $i$ and let $E_i=\{i\in\hat S\}$ be the event that the algorithm reports component $i$. Under $\theta^{(0)}$ the support is empty, so soundness gives $\hat S=\emptyset$ with probability at least $2/3$ and hence $\Prob_0(E_i)\le1/3$; under $\theta^{(i)}$ completeness at $|\theta_i|=2\varepsilon>\varepsilon$ forces $i\in\hat S$ with probability at least $2/3$, so $\Prob_i(E_i)\ge2/3$. Testing the single event $E_i$ therefore separates the two transcript laws,
+\[
+\mathrm{TV}(p_0,p_i)\;\ge\;\Prob_i(E_i)-\Prob_0(E_i)\;\ge\;\tfrac13 .
+\]
+Run $\mathsf{A}$ on $\theta^{(0)}$ and define $q_i=\sum_{t\le T}\E_{0}|x_{t,i}|$, the total weight the algorithm places on component $i$. Every action obeys $\|x_t\|_1\le\sqrt d\,\|x_t\|_2\le\sqrt d$ because $x_t\in B_2^d$, so $\sum_{i=1}^d q_i=\sum_t\E_0\|x_t\|_1\le T\sqrt{d}$ and some $i^\star$ has $q_{i^\star}\le T/\sqrt{d}$. Lemma~\ref{lem:hybrid} with $\theta=\theta^{(0)}$ and $\theta'=\theta^{(i^\star)}$, whose difference is supported on $i^\star$ with magnitude $2\varepsilon$, gives
+\[
+\frac13\;\le\;\mathrm{TV}(p_0,p_{i^\star})\;\le\;\frac{6c_0}{\sigma}\cdot 2\varepsilon\,q_{i^\star}\;\le\;\frac{12c_0\varepsilon}{\sigma}\cdot\frac{T}{\sqrt d},
+\]
+which rearranges to the claim. The bound uses only $\|x_t\|_1\le\sqrt d$ and therefore also covers restrictions of the ball, including its sphere.
+
+\subsection{Proof of Theorem~\ref{thm:cubereglb}}
+Fix $S_0\subseteq[d]$ with $|S_0|=s$ and for $\xi\in\{\pm1\}^{S_0}$ set $\theta_\xi:=\mu\sum_{i\in S_0}\xi_ie_i$; every $\theta_\xi$ is $s$-sparse with $\|\theta_\xi\|_\infty=\mu$, hence in the hypothesis class. Write $\E_\xi$ for expectation under the run against $\theta_\xi$, and define the joint average $\bar\E f=2^{-s}\sum_\xi\E_\xi f$. A lower bound on $\bar\E Z_T$ implies the same lower bound on expected regret for at least one member of the family.
+
+\paragraph{Coordinate losses.} Since $\{-1,0,1\}^d\subseteq\cA\subseteq[-1,1]^d$, the optimal value is $\max_{a\in\cA}\langle a,\theta_\xi\rangle=\|\theta_\xi\|_1=s\mu$, attained at the sign vector, so for every $x\in\cA$,
+\[
+\Delta_\xi(x)\;=\;\mu\sum_{i\in S_0}\bigl(1-\xi_ix_i\bigr),\qquad 1-\xi_ix_i\in[0,2],
+\]
+and therefore
+\[
+\bar\E[Z_T]\;=\;\mu\sum_{i\in S_0}\sum_{t=1}^{T}\Bigl(1-\bar\E\bigl[\xi_ix_{t,i}\bigr]\Bigr),
+\]
+a sum of $sT$ nonnegative terms.
+
+\paragraph{Information available before each action.} Fix $i\in S_0$ and $t\in[T]$. The action $x_t$ used at query round $t$ is the action of the stage containing $t$. Include the parameter-independent policy random bits in the classical prefix $W_{t-1}$ of completed stages. Then $x_{t,i}\in[-1,1]$ is a classical function of that prefix, with no intermediate measurement inside a stage; the truncated algorithm that runs $\mathsf{B}$ through those completed stages and outputs $W_{t-1}$ is a valid staged algorithm. Pair each $\eta$ with $\eta_i=+1$ against $\eta^{\oplus i}$ (the $i$-th sign flipped); there are $2^{s-1}$ pairs, $\theta_\eta-\theta_{\eta^{\oplus i}}=2\mu\,e_i$, and
+\[
+\begin{aligned}
+\bar\E[\xi_ix_{t,i}] &=2^{-s}\!\!\sum_{\eta:\,\eta_i=+1}\!\!\bigl(\E_{\eta}[x_{t,i}]-\E_{\eta^{\oplus i}}[x_{t,i}]\bigr)\\ &\le2^{-s}\!\!\sum_{\eta:\,\eta_i=+1}\!\!2\,\mathrm{TV}\bigl(\mathrm{law}_{\eta}(W_{t-1}),\mathrm{law}_{\eta^{\oplus i}}(W_{t-1})\bigr),
+\end{aligned}
+\]
+using $|x_{t,i}|\le1$. Lemma~\ref{lem:hybrid}, applied to the truncated algorithm with the pair $(\theta_\eta,\theta_{\eta^{\oplus i}})$, bounds each total variation by
+\[
+\frac{6c_0}{\sigma}\sum_{u=1}^{t-1}\E_{\eta}\bigl[\,|\langle x_u,\,2\mu\,e_i\rangle|\,\bigr]
+\;\le\;\frac{12c_0\mu}{\sigma}\,(t-1),
+\]
+again since $|x_{u,i}|\le1$. Averaging over the $2^{s-1}$ pairs,
+\[
+\bar\E[\xi_ix_{t,i}]\;\le\;\min\Bigl\{1,\ \frac{t-1}{N^\star}\Bigr\},
+\qquad N^\star:=\frac{\sigma}{12c_0\mu}.
+\]
+
+\paragraph{Summation.} Set $m:=\min\{T,\lceil N^\star\rceil\}$. Dropping the nonnegative terms with $t>m$,
+\[
+\begin{aligned}
+\bar\E[Z_T] &\ge s\mu\sum_{t=1}^{m}\Bigl(1-\frac{t-1}{N^\star}\Bigr) =s\mu\,m\Bigl(1-\frac{m-1}{2N^\star}\Bigr)\\ &\ge\frac{s\mu\,m}{2} \ge\frac{s}{2}\,\min\Bigl\{\mu T,\ \frac{\sigma}{12c_0}\Bigr\},
+\end{aligned}
+\]
+where the second inequality uses $m-1\le N^\star$ (as $m\le\lceil N^\star\rceil\le N^\star+1$) and the third uses $m\ge\min\{T,N^\star\}$. This proves the display. For the specialization take $\mu=\sigma/(12c_0T)$, so that $\min\{\mu T,\sigma/(12c_0)\}=\sigma/(12c_0)$ and, at $c_0=\tfrac12$, some $\theta_\xi$ with $\|\theta_\xi\|_\infty=\sigma/(6T)$ forces $\Reg(T)\ge s\sigma/12$.
+
+\subsection{Proof of Theorem~\ref{thm:reglb}}
+If $R>T\mu/1024$, the second term in the claimed minimum already holds. If $R=0$, zero regret under the base instance $\theta=\mu e_1$ forces $x_t=e_1$ almost surely for every $t$. For any alternative $\theta'_i=\mu e_1+(\mu/4)e_i$, the hybrid bound is then zero because $x_{t,i}=0$ throughout the base run, so the transcript law is identical; yet zero regret under $\theta'_i$ would force the distinct action $\theta'_i/\|\theta'_i\|_2$ almost surely, a contradiction. We may therefore assume $0<R\le T\mu/1024$ and set $\rho=\sqrt{64R/(T\mu)}\in(0,1/4]$.
+
+\paragraph{Ball regret identity.} For a nonzero parameter $\vartheta$ write $B=\|\vartheta\|_2$ and $v=\vartheta/B$, so that $\max_{y\in B_2^d}\langle y,\vartheta\rangle=B$ is attained at $v$. For every $x\in B_2^d$,
+\[
+\begin{aligned}
+\Delta_\vartheta(x)&=B-\langle x,\vartheta\rangle=B\bigl(1-\langle x,v\rangle\bigr)\\ &=\frac{B}{2}\bigl(\|x-v\|_2^2+1-\|x\|_2^2\bigr)\;\ge\;\frac{B}{2}\,\|x-v\|_2^2,
+\end{aligned}
+\]
+the last step because $\|x\|_2\le1$. The inequality is valid for all ball actions, including interior points and zero.
+
+\paragraph{Hard instances.} Base $\theta=\mu e_1$; alternatives $\theta'_i=\theta+\mu\rho\,e_i$ for $i\in\{2,\dots,d\}$. Each $\theta'_i$ is $2$-sparse with $\|\theta'_i\|_2=\mu\sqrt{1+\rho^2}\in[\mu,2\mu]$, hence in the hypothesis class, as is $\theta$. The alternatives are deliberately not renormalized: $\langle\theta'_i,e_1\rangle=\mu$ exactly, so the reward along $e_1$ is identical under the two instances, and $\theta-\theta'_i=-\mu\rho\,e_i$ is supported on the single component $i$.
+
+\paragraph{Transcript statistic.} Let $v_i=\theta'_i/\|\theta'_i\|_2$, so that $\langle v_i,e_i\rangle=\rho/\sqrt{1+\rho^2}\ge0.97\rho$ for $\rho\le1/4$. Define the transcript statistic
+\[
+N_i\;=\;\#\bigl\{t\le T:\ x_{t,i}\ge0.4\rho\bigr\}.
+\]
+
+\paragraph{Behavior under the alternative.} A round not counted by $N_i$ has $x_{t,i}<0.4\rho$, so
+\[
+\|x_t-v_i\|_2\;\ge\;|\langle x_t-v_i,e_i\rangle|\;\ge\;\langle v_i,e_i\rangle-x_{t,i}\;>\;0.57\rho,
+\]
+and the display above gives $\Delta_{\theta'_i}(x_t)\ge\tfrac12\|\theta'_i\|_2(0.57\rho)^2\ge0.162\,\mu\rho^2\ge\mu\rho^2/7$. Writing $M=T-N_i$ for the number of uncounted rounds, the regret constraint yields $\E_{\theta'_i}[M]\le 7R/(\mu\rho^2)=7T/64$, so Markov gives $\Prob_{\theta'_i}[M>0.8T]\le(7/64)/0.8<0.14$ and
+\[
+\Prob_{\theta'_i}\bigl[N_i\ge0.2T\bigr]\;\ge\;0.86 .
+\]
+
+\paragraph{Behavior under the base instance.} Under the base instance $\Delta_\theta(x_t)=\mu(1-x_{t,1})$ for every $x_t\in B_2^d$, and
+\[
+\sum_{j\ge2}x_{t,j}^2\;\le\;1-x_{t,1}^2\;=\;(1-x_{t,1})(1+x_{t,1})\;\le\;\frac{2\Delta_\theta(x_t)}{\mu},
+\]
+so Cauchy--Schwarz over the $d-1$ coordinates gives $\sum_{j\ge2}|x_{t,j}|\le\sqrt d\,\bigl(2\Delta_\theta(x_t)/\mu\bigr)^{1/2}$. With $q_i=\sum_{t\le T}\E_\theta|x_{t,i}|$, Cauchy--Schwarz in $t$ and the regret constraint $\sum_t\E_\theta[\Delta_\theta(x_t)]\le R$ give
+\[
+\begin{aligned}
+\sum_{i\ge2}q_i &\;\le\;\sqrt{\frac{2d}{\mu}}\;\sum_t\E_\theta\bigl[\Delta_\theta(x_t)^{1/2}\bigr]\\ &\;\le\;\sqrt{\frac{2dTR}{\mu}}\;=\;\frac{T\rho\sqrt d}{4\sqrt2},
+\end{aligned}
+\]
+using $R=T\mu\rho^2/64$. Some index $i\ge2$ therefore satisfies $q_i\le(d-1)^{-1}\sum_{j\ge2}q_j\le T\rho/(2\sqrt2\,\sqrt d)$, using $d-1\ge d/2$; fix such an $i$. Each round counted by $N_i$ contributes at least $0.4\rho$ to $\sum_t|x_{t,i}|$, so $\E_\theta[N_i]\le q_i/(0.4\rho)$ and Markov gives
+\[
+\begin{aligned}
+\Prob_\theta\bigl[N_i\ge0.2T\bigr] &\;\le\;\frac{q_i}{0.08\,T\rho} \;\le\;\frac{1}{0.16\sqrt2\,\sqrt d}\\ &\;\le\;\frac{4.42}{\sqrt d}\;\le\;\frac1{12} \qquad(d\ge3200).
+\end{aligned}
+\]
+
+\paragraph{Hybrid comparison.} Apply Lemma~\ref{lem:hybrid} to the algorithm that runs $\mathsf{B}$ and outputs the indicator $\mathbf{1}\{N_i\ge0.2T\}$, a classical function of $\mathsf{B}$'s transcript, hence a valid staged-model output. The two probability bounds witness $\mathrm{TV}\ge0.86-1/12>1/3$, while the lemma, with $\theta-\theta'_i=-\mu\rho\,e_i$, bounds the same total variation by $(6c_0/\sigma)\,\mu\rho\,q_i$. Therefore
+\[
+\begin{gathered}
+\frac13\;\le\;\frac{6c_0\mu\rho}{\sigma}\cdot\frac{T\rho}{2\sqrt2\,\sqrt d} \;=\;\frac{3c_0}{\sqrt2}\cdot\frac{T\mu\rho^2}{\sigma\sqrt d}\\ \Longrightarrow\quad T\mu\rho^2\;\ge\;\frac{\sqrt2\,\sigma\sqrt d}{9c_0}.
+\end{gathered}
+\]
+Substituting $T\mu\rho^2=64R$ gives $R\ge\sqrt2\,\sqrt{d}\,\sigma/(576\,c_0)\ge\sqrt{d}\,\sigma/(408\,c_0)$, which implies the stated bound with its more conservative constant. All steps quantify over the full ball. We retain $d_0=3200$ and the theorem's conservative constant.
+
+
+%======================================================================
+
+\section{Parameter Bounds, Classical Comparisons and Extensions}\label{app:extensions}
+
+\subsection{Supplied parameter bounds}
+The assumptions use $|S|\le s$ and $\mathrm{Var}(Y_x)\le\sigma^2$. A supplied sparsity bound $\bar s\ge|S|$ may therefore be used as $s$ in the ball algorithm and theorem; cap it at $d$ if necessary. Its thresholds, correction order and norm trigger all use that supplied value. Similarly, a supplied positive standard-deviation bound $\bar\sigma$ is the $\sigma$ used by QME, the cube schedule and ball initialization, and it appears in the corresponding upper bounds. These supplied values are theorem inputs. The cube policy uses no sparsity input.
+
+\begin{remark}\label{rem:practical}
+For an unknown horizon, restart at epochs of lengths $T_j=2^j$. The single-commit horizon terms sum geometrically: $\sum_{j\le J}T_j^{1/2}=O(T_J^{1/2})$ and $\sum_{j\le J}T_j^{1/3}=O(T_J^{1/3})$. Summing the phased guarantees over $O(\log(2+T))$ epochs adds at most a logarithmic factor. Use an epoch confidence allocation whose failure contributions are summable, as with $\delta_{T_j}$, and charge each restart's initialization. The main ball method estimates its norm through Lemma~\ref{lem:initialization}; the single-commit comparator instead uses the constant-factor prior norm bound in Theorem~\ref{thm:gfsphere}. Adapting the method to an unavailable variance bound or to unknown ball sparsity requires an additional procedure.
+\end{remark}
+
+\subsection{Classical lower bounds for the two geometries}\label{app:classical-comparison}
+
+Consider a classical learner that observes one scalar reward $\langle x_t,\theta\rangle+\xi_t$ per action, with independent $\xi_t\sim\mathcal N(0,1)$. On $[-1,1]^d$, restrict $\theta$ to a fixed set of $s$ coordinates and let its entries there be $\pm T^{-1/2}$. Projecting any action onto these coordinates preserves the reward law and the regret. Even if the learner knows this set, the resulting $s$-dimensional cube problem has worst-case expected regret at least
+\[
+ \frac{e^{-2}}8\,s\sqrt T
+\]
+by \citet[Theorem~24.1]{LS2020}. This family also satisfies $\|\theta\|_1\le1$ for $T\ge s^2$.
+
+For the full Euclidean unit ball, \citet[Appendix~A]{Dai2023} and \citet[p.~7]{AYPS2012} report an $\Omega(\sqrt{dT})$ lower bound due to Antos and Szepesv\'ari for unit Gaussian noise already when $s=1$. We compare these rates for fixed dimension and sparsity and sufficiently large $T$. More generally, \citet{ZH2025} relate information to regret for structured classical bandits, including entry-sparse and group-sparse parameters. These classical lower bounds concern sample observations. The coherent calls in Appendix~\ref{app:lower} have a different information cost, which the hybrid argument bounds directly.
+
+\subsection{The classical pooled pipeline}
+To separate the cost of estimating a mean from the choice of policy, retain the same pooled search and single commitment. This differs from the confidence-set construction of \citet{AYPS2012}. Replace each QME request in the identification procedure by a median of independent sample means. On the ball, a pool of size $r$ uses $O(\max\{1,\sigma^2r/\varepsilon^2\})$ samples per group by Chebyshev's inequality. A logarithmic number of groups suffices for confidence amplification. The precision-dependent part of the level sum is
+\[
+\sum_j\min(2^j,2s)\,d2^{-j}
+=O(d\log(2s)).
+\]
+There is a matching order for the balanced worst-case active tree, and the expression remains of order $d$ when $s=1$. With a constant-factor norm calibration as in Appendix~\ref{app:singlecommit}, balancing the exploration term of order $Bd\sigma^2\log(2s)/\varepsilon^2$ against the directional commit term of order $Ts\varepsilon^2/B$ gives the resolution-dependent rate $\widetilde O(\sigma\sqrt{sdT})$. The corresponding query floors must still be retained for an all-regime statement. This calculation compares the same identification--commit pipeline under two statistical costs. Comparisons with other classical policies additionally depend on their action geometry, feedback and parameter assumptions.
+
+\subsection{Other action sets}
+\begin{remark}\label{rem:generalA}
+Experimental design offers a route to coordinate estimation without the present pool structure. For a design distribution $\mu$, write $M_\mu=\E_\mu[xx^\top]$ and
+\[
+H_*^2(\cA)=\inf_\mu\max_i(M_\mu^{-1})_{ii},
+\]
+with the inverse restricted to designs for which it exists~\citep{PopArt2022}. The debiased functional $W_i=(M_\mu^{-1}x)_iy$ has mean $\theta_i$. If $B_{\cA}=\sup_{x\in\cA}|\langle x,\theta\rangle|$, then
+\[
+\mathrm{Var}(W_i)\le(M_\mu^{-1})_{ii}(\sigma^2+B_{\cA}^2).
+\]
+Turning this identity into a coherent coordinate verifier requires a source for the design draw and reward, together with its inverse and controls. Searching over coordinates by amplitude amplification~\citep{BBHT1998,HMW2003} would also require coherence over those verifier labels. These access requirements and the regret charged to coherent design actions are additional model choices. They are not supplied by the classically selected-action interface of the present algorithms.
+\end{remark}
+
+\subsection{A thresholded approximate-sparsity extension}
+\begin{remark}\label{rem:soft}
+Let $\theta=\theta_S+h$, with $|S|\le s$, $\supp(h)\subseteq S^c$ and $\|h\|_1\le\beta<\varepsilon/8$. In the pool test of Algorithm~\ref{alg:test}, retain QME accuracy $\rho\varepsilon/4$ and use threshold $\rho(\varepsilon/2+\beta)$. If a pool contains no core coordinate, its true signed sum has magnitude at most $\beta$, and an accurate estimate cannot fire. If a core coordinate exceeds $\varepsilon$, Lemma~\ref{lem:signanti} gives a core signed sum exceeding $\varepsilon$ with probability at least $1/2$. The tail changes that sum by at most $\beta$ and QME contributes at most $\varepsilon/4$, so the adjusted threshold is exceeded because $2\beta<\varepsilon/4$. Repetition yields the same type of reliable test. Every firing pool contains a core coordinate, preserving the active-tree count. This statement concerns a designated sparse core and a specified tail bound; it does not assert recovery of every coordinate exceeding a threshold in a general nonsparse vector.
+\end{remark}
+
+\begin{openproblem}\label{op:primitive}
+Determine the query complexity of estimating an $s$-sparse vector to a prescribed $\ell_2$ error from a specified family of staged pooled reward oracles. Coordinate-threshold guarantees and vector-norm guarantees must be distinguished: an entrywise threshold $\varepsilon$ permits undetected $\ell_2$ mass of order $\sqrt s\,\varepsilon$. A sharper vector-estimation primitive could improve the support/refinement tradeoff, provided its informative queries can also be implemented at low regret.
+\end{openproblem}
+
+\input{experimental_appendix}
+
+% The full paper has one bibliography for both parts.
+\ifdefined\QSLBFull\endinput\fi
+\bibliography{references_latest}
+\end{document}

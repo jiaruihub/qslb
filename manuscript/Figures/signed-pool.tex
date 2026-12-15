@@ -1,0 +1,126 @@
+% Standalone vector figure for pdfLaTeX. All dimensions are final PDF points.
+\RequirePackage{fix-cm}
+\documentclass{article}
+\usepackage{newtxtext,amsmath,amssymb,tikz}
+\usetikzlibrary{arrows.meta}
+\newcommand{\tO}{\widetilde{O}}
+% STEP 1. Set the font for ordinary labels here. The second size is the
+% baseline distance for multiline text. Panel headings use the head style.
+\newcommand{\labelsize}{\fontsize{9.25bp}{10.5bp}\selectfont}
+\definecolor{Blue}{HTML}{21558C}
+\definecolor{Red}{HTML}{9C302F}
+\definecolor{Green}{HTML}{195B42}
+\definecolor{Gray}{HTML}{535D65}
+\newsavebox{\diagram}
+\begin{document}
+\begin{lrbox}{\diagram}%
+% STEP 2. Set the drawing styles. One bp equals 1/72 inch.
+% The default stroke is 0.60 bp. Styles such as live and move override it.
+% A node without an anchor is centered at its position. The point of a node
+% named A can be used as (A.north), (A.east), (A.south), or (A.west).
+\begin{tikzpicture}[
+    x=1bp,y=1bp,line width=.60bp,>=Latex,
+    every node/.style={font=\labelsize,inner sep=0pt},
+    panel/.style={draw=Gray,rounded corners=2bp},
+    head/.style={anchor=west,font=\fontsize{10bp}{11bp}\selectfont\bfseries},
+    cell/.style={draw=Gray,minimum width=10.6bp,minimum height=11bp},
+    live/.style={draw=Blue,fill=Blue!6,rounded corners=1.6bp,line width=.75bp,
+                 minimum height=14bp},
+    off/.style={draw=Gray,fill=Gray!6,rounded corners=1.6bp,minimum height=14bp},
+    move/.style={-{Latex[length=4.2bp]},draw=Blue,line width=.8bp},
+    muted/.style={-{Latex[length=4.2bp]},draw=Gray,line width=.65bp},
+    axis/.style={-{Latex[length=4.2bp]},line width=.65bp}
+]
+% STEP 3. Work at the final paper width. 504 bp = 7 inches.
+% The origin is at the bottom left. Positive x goes right and positive y goes up.
+% Keep objects inside the frame. TikZ can enlarge the drawing if objects extend
+% beyond these bounds, which will reduce label sizes when the PDF is included.
+\path[use as bounding box] (0,0) rectangle (504,125);
+% STEP 4. Draw each panel in the order below.
+% In (a), the loop places the two sign rows at the same 12 x positions.
+% The signal has entries at 3 and 5. Keep the sign pattern tied to the example.
+% Panel (a)
+\draw[panel] (1,1) rectangle (164,124);
+\node[head] at (7,115.5) {(a) Signed-pool testing};
+\foreach \i in {1,...,12}{
+  \pgfmathsetmacro{\xx}{12+11.85*(\i-1)}
+  \ifnum\i=3
+    \node[cell,fill=Green!10,text=Green] at (\xx,101) {$+$};
+  \else\ifnum\i=5
+    \node[cell,fill=Red!10,text=Red] at (\xx,101) {$-$};
+  \else
+    \node[cell] at (\xx,101) {$0$};
+  \fi\fi
+  \ifnum\i=5
+    \node[cell,fill=Blue!5] at (\xx,87.5) {$-$};
+  \else\ifodd\i
+    \node[cell,fill=Blue!5] at (\xx,87.5) {$+$};
+  \else
+    \node[cell,fill=Blue!5] at (\xx,87.5) {$-$};
+  \fi\fi
+}
+\node at (155,101) {$\theta$};
+\node at (155,87.5) {$\zeta$};
+\node[align=center] at (82.5,68.5) {Random signs reveal a large entry\\with probability at least $1/2$};
+% The three named boxes are the mean estimator and its two outcomes.
+\node[live,minimum width=135bp,minimum height=16bp] (qme) at (82.5,46) {Quantum mean estimation $\widehat\mu_P$};
+\node[off,minimum width=44bp] (prune) at (39,13.5) {\textbf{Prune}};
+\node[live,minimum width=44bp] (bisect) at (126,13.5) {\textbf{Bisect}};
+\draw[muted] (47,37.8) -- (prune.north);
+\draw[move] (118,37.8) -- (bisect.north);
+% This panel has a local origin shifted 170 bp to the right.
+% Try changing the x coordinate of the node named half from 43 to 41.
+% The arrow ending at (half.north) will move with the box. Change it back
+% before the final export. The first point of each arrow is fixed.
+% Panel (b)
+\begin{scope}[xshift=170bp]
+\draw[panel] (0,1) rectangle (154,124);
+\node[head] at (6,115.5) {(b) Signed-pool bisection};
+\node[live,minimum width=99bp] (root) at (76,97) {$[d]$};
+\node[live,minimum width=48bp] (half) at (43,71) {$d/2$};
+\node[off,dashed,text=Gray,minimum width=48bp] (empty) at (111,71) {prune};
+\node[live,minimum width=27bp] (left) at (21,45) {$d/4$};
+\node[live,minimum width=27bp] (right) at (54,45) {$d/4$};
+\draw[move] (64,89.8) -- (half.north);
+\draw[muted,dashed] (88,89.8) -- (empty.north);
+\draw[move] (36,63.8) -- (left.north);
+\draw[move] (50,63.8) -- (right.north);
+\node[circle,fill=black,inner sep=1.65bp] (leaf) at (21,13) {};
+\draw[move,dashed] (left.south) -- (leaf.north);
+\node at (54,31) {$\vdots$};
+\node[draw=Green,fill=Green!6,rounded corners=1.6bp,
+      align=left,inner sep=3bp,minimum width=74bp,minimum height=39bp] (found) at (110,26)
+  {\textbf{singleton found}\\add $i$ to $\hat S$\\record sign $+$ or $-$};
+\draw[move,rounded corners=2.5bp] (leaf.east) -- (42,13) |- ([yshift=-7bp]found.west);
+\end{scope}
+% This panel has a local origin shifted 330 bp to the right.
+% The dashed line and the curved line are schematic and do not encode data.
+% The two control points of the Bezier curve determine its curvature.
+% Panel (c)
+\begin{scope}[xshift=330bp]
+\draw[panel] (0,1) rectangle (173,124);
+\node[head] at (6,115.5) {(c) Per-test regret};
+\node at (86.5,100.5) {test regret $=$ queries $\times$ regret per query};
+\draw[axis] (20,16) -- (166,16);
+\draw[axis] (20,16) -- (20,91);
+\node[anchor=east] at (165,8.5) {finer resolution $\varepsilon$};
+\node[rotate=90] at (10,54) {regret per test};
+\draw[Blue,dashed,line width=1.1bp] (26,46) -- (161,46);
+\draw[Red,line width=1.1bp] (26,51) .. controls (77,51.5) and (121,63) .. (161,89);
+\node[anchor=north west,align=left,text=Red] at (27,92)
+  {\textbf{classical}\\$O(\sigma^2/\varepsilon^2)$ rounds\\$\Rightarrow O(\sigma^2/\varepsilon)$ regret};
+\node[anchor=north west,align=left,text=Blue] at (29,42)
+  {\textbf{quantum}\\$\tO(\sigma/\varepsilon)$ calls $\Rightarrow \tO(\sigma)$ regret};
+\end{scope}
+\end{tikzpicture}%
+\end{lrbox}
+% STEP 5. Output exactly one vector page with the dimensions of the drawing.
+% Keep the caption, figure number, and cross-reference label in the paper.
+% For the paper, name this PDF Figures/signed-pool.pdf and use
+% \includegraphics[width=\textwidth]{Figures/signed-pool.pdf}.
+\pdfpagewidth=\wd\diagram
+\pdfpageheight=\dimexpr\ht\diagram+\dp\diagram\relax
+\pdfhorigin=0pt
+\pdfvorigin=0pt
+\shipout\box\diagram
+\end{document}

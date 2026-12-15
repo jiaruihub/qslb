@@ -1,0 +1,29 @@
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Request $(\varepsilon,\alpha)$ & $(0.50, 0.10)$ & $(0.25, 0.01)$ \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Per vote}} \\
+Phase bins $M$ & 64 & 128 \\
+Total qubits & 7 & 8 \\
+Phase qubits & 6 & 7 \\
+Compiled depth & 2,190 & 4,374 \\
+RZ gates & 825 & 1,615 \\
+SX gates & 770 & 1,540 \\
+X gates & 253 & 509 \\
+CX gates & 417 & 813 \\
+Total basis gates & 2,265 & 4,477 \\
+Source calls $2M-1$ & 127 & 255 \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Per complete estimate}} \\
+Votes $R$ & 7 & 15 \\
+CX gates & 2,919 & 12,195 \\
+Total basis gates & 15,855 & 67,155 \\
+Source calls $R(2M-1)$ & 889 & 3,825 \\
+\bottomrule
+\end{tabular*}
+\caption{Logical resources for the binary reward source and QAE. Each complete estimate takes the median of $R$ votes. Depth is reported per vote and excludes measurement and reset.}
+\label{tab:qae-resources}
+\end{table}

@@ -1,0 +1,575 @@
+\ifdefined\QSLBFull
+  \usepackage[preprint]{aaai2027}
+\else
+\documentclass[letterpaper]{article} % DO NOT CHANGE THIS
+  \usepackage{aaai2027}  % DO NOT CHANGE THIS
+\fi
+\usepackage[hyphens]{url}  % DO NOT CHANGE THIS
+\usepackage{graphicx} % DO NOT CHANGE THIS
+\urlstyle{rm} % DO NOT CHANGE THIS
+\def\UrlFont{\rm}  % DO NOT CHANGE THIS
+\usepackage{natbib}  % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\usepackage{caption} % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\frenchspacing  % DO NOT CHANGE THIS
+\setcounter{secnumdepth}{2} % section + subsection numbers
+
+% --- math + theorem + algorithm support (all permitted; none alter page layout) ---
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{booktabs}
+\usepackage{tikz}\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.geometric}
+
+% hyperref is forbidden by AAAI; the appendix \section titles were written with
+% \texorpdfstring (a hyperref macro), so provide a no-op that keeps the first arg.
+\providecommand{\texorpdfstring}[2]{#1}
+\ifdefined\QSLBFull
+\usepackage{enumitem}
+\copyrighttext{Extended version of the paper accepted at AAAI-27. Appendices A--J contain the proofs, experimental protocols and reproducibility details.}
+\else
+\usepackage{xr}
+% Import appendix cross-reference numbers via xr, but suppress its \bibcite
+% entries so shared citations are not reported as 'multiply defined'.
+\makeatletter\let\XRsavedbibcite\bibcite\let\bibcite\@gobbletwo
+% Begin cross-document labels
+% Prefer the paired build. The checked values below also support building this source alone.
+\IfFileExists{TechnicalAppendix2027_latest.aux}{%
+  \externaldocument{TechnicalAppendix2027_latest}%
+}{%
+  \newlabel{app:implementation}{{A.2}{}}%
+  \newlabel{app:identification}{{B}{}}%
+  \newlabel{lem:test}{{B.1}{}}%
+  \newlabel{app:singlecommit}{{C}{}}%
+  \newlabel{thm:gfcube}{{C.2}{}}%
+  \newlabel{thm:gfsphere}{{C.3}{}}%
+  \newlabel{app:hypercube}{{D}{}}%
+  \newlabel{lem:cubetest}{{D.1}{}}%
+  \newlabel{app:initialization}{{E.1}{}}%
+  \newlabel{lem:initialization}{{E.1}{}}%
+  \newlabel{app:sphere-probes}{{E.2}{}}%
+  \newlabel{lem:pooltest}{{E.4}{}}%
+  \newlabel{lem:ballphase}{{E.5}{}}%
+  \newlabel{app:proof-sphere}{{E.4}{}}%
+  \newlabel{app:lower}{{F}{}}%
+  \newlabel{ass:canonical}{{F.1}{}}%
+  \newlabel{thm:lbball}{{F.4}{}}%
+  \newlabel{thm:cubereglb}{{F.8}{}}%
+  \newlabel{thm:reglb}{{F.9}{}}%
+  \newlabel{app:experiments}{{H}{}}%
+  \newlabel{app:circuits}{{I}{}}%
+  \newlabel{fig:pdr-phases}{{H.1}{}}%
+}
+% End cross-document labels
+\let\bibcite\XRsavedbibcite\makeatother
+\fi
+
+\pdfinfo{
+/TemplateVersion (2027.2)
+}
+
+% ---------- theorem environments ----------
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+
+\theoremstyle{definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{openproblem}[theorem]{Open Problem}
+\newtheorem{conjecture}[theorem]{Conjecture}
+
+% ---------- macros ----------
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\tO}{\widetilde{O}}
+\newcommand{\tTheta}{\widetilde{\Theta}}
+\newcommand{\tOmega}{\widetilde{\Omega}}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\sign}{sign}
+\DeclareMathOperator{\Reg}{Reg}
+\newcommand{\thmin}{\theta_{\min}}
+\newcommand{\Cq}{C_{\mathrm{qme}}}
+
+\title{Sparse Quantum Linear Bandits with Polylogarithmic Regret}
+\author{Jiarui Hu, Wenzhi Chen, Lijun Chen}
+
+\affiliations{%
+  Department of Computer Science, University of Colorado Boulder\\
+  430 UCB, Boulder, CO 80309-0430, USA\\
+  hubery.hu@colorado.edu, wenzhi.chen@colorado.edu, lijun.chen@colorado.edu%
+}
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+
+We study sparse linear bandits with an unknown $s$-sparse parameter $\theta\in\mathbb R^d$ under quantum reward access, where the learner queries actions through oracles that encode reward distributions. For rewards with variance at most $\sigma^2$, quantum mean estimation (QME) estimates a reward mean to accuracy $\varepsilon$ using $\widetilde O(\sigma/\varepsilon)$ oracle queries, compared with $\widetilde O(\sigma^2/\varepsilon^2)$ samples for classical estimation. We study how this reduction in query complexity translates into regret bounds for sparse linear bandits. Our algorithms use QME-based group tests to locate nonzero coordinates over successive phases while continually refining the current action to keep regret small. This yields expected regret that grows polylogarithmically in the horizon $T$. On $[-1,1]^d$, the regret is $\widetilde O\!\left((s^2\sigma+s\|\theta\|_1)\log(2d)\,\mathrm{polylog}\,T\right)$, with polylogarithmic dependence on dimension at fixed sparsity and signal norm. On the Euclidean unit ball, the regret is $\widetilde O\!\left((s\sqrt d\,\sigma+s\|\theta\|_2\log(2d))\,\mathrm{polylog}\,T\right)$, sublinear in dimension under the same convention. Our staged-oracle lower bounds establish near-optimal dimension dependence in the regimes considered. Numerical simulations on both action sets show regret trends consistent with our theoretical analysis.
+\end{abstract}
+
+\begin{links}
+\link{Code}{https://github.com/jiaruihub/qslb}
+\ifdefined\QSLBFull\else
+\link{Full version}{https://jiaruihub.github.io/qslb/full.pdf}
+\fi
+\end{links}
+
+\section{Introduction}\label{sec:intro}
+
+In a stochastic linear bandit, a learner repeatedly selects an action $x\in\cA\subseteq\R^d$ and observes a random reward with mean $\langle x,\theta\rangle$, where $\theta\in\R^d$ is unknown. The goal is to minimize cumulative regret over $T$ rounds relative to the action with the highest mean reward~\citep{LS2020}. When only $s\ll d$ features affect the reward, we seek regret bounds that depend primarily on the sparsity $s$ and only weakly on the ambient dimension $d$. Using confidence sets constructed from online predictions, \citet{AYPS2012} obtain a gap-free bound of $\tO(\sqrt{sdT})$, which still grows polynomially in both $d$ and $T$.
+
+Quantum reward access can improve the dependence on $T$. For each action, the learner can coherently query a unitary encoding its reward distribution~\citep{WanEtAl2022}. For rewards with variance at most $\sigma^2$, quantum mean estimation (QME) reduces the cost of estimating a mean to high precision $\varepsilon$ from $\tO(\sigma^2/\varepsilon^2)$ classical samples to $\tO(\sigma/\varepsilon)$ oracle queries~\citep{Montanaro2015,KO2023}. Using this speedup, \citet{WanEtAl2022} obtain a regret bound for dense linear bandits that is polylogarithmic in $T$ but quadratic in $d$. We ask whether sparsity can reduce the dependence on $d$ while preserving polylogarithmic regret in $T$ without assuming a minimum signal strength. A full coordinate scan requires at least $d$ queries, and exact support recovery may require more than $T$ when signals are weak. Even a short search can incur substantial regret if the queried actions have large reward gaps.
+
+We consider the hypercube $[-1,1]^d$ and the Euclidean unit ball $B_2^d$. Our algorithms use QME-based pooled tests and binary splitting to search for coordinates $i$ with $|\theta_i|$ above a threshold. Successive phases lower this threshold to detect weaker signals while refining the current action. On the hypercube, probes preserve certified signs, so only unresolved coordinates contribute to regret. On the ball, we first estimate the optimal direction and then probe nearby unit vectors whose regret scales quadratically with their angular error. In both cases, lower per-query regret offsets the extra queries needed for higher precision.
+
+Both algorithms achieve polylogarithmic expected regret in $T$ without requiring a minimum signal strength. For fixed sparsity and signal norm, the regret depends polylogarithmically on $d$ over the hypercube and scales as $\sqrt{d}$ up to logarithmic factors over the Euclidean unit ball. Table~\ref{tab:rates} presents the complete regret bounds and compares them with existing results. Our staged-oracle lower bounds show that the dimension dependence is near-optimal in the regimes specified in Section~\ref{sec:lower}.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+
+\begin{tabular}{@{}lp{3.02cm}p{5.48cm}l@{}}
+\toprule
+Setting & Method & Regret bound & Reference \\
+\midrule
+data-rich
+& confidence sets
+& $\tO(\sqrt{sdT})$
+& \citet{AYPS2012} \\
+
+data-poor
+& classical ESTC
+& $\tO\!\left((R_{\max}s^2 T^2/C_{\min}(\cA)^2)^{1/3}\right)$
+& \citet[Thm.~4.2]{HLW2020} \\
+
+hypercube
+& classical SETC
+& $\tO(s\sqrt{T})$
+& \citet{LCS2015} \\
+
+data-poor
+& Warm-PopArt ETC
+& $\tO\!\left((R_{\max}s^2\sigma^2H_*^2T^2)^{1/3}\right)$
+& \citet[Thm.~3]{PopArt2022} \\
+
+dense
+& QLinUCB2
+& $\tO\!\left(\sigma d^2\,\mathrm{polylog}\,T\right)$
+& \citet[Thm.~4]{WanEtAl2022} \\
+
+hypercube
+& single commit
+& $\tO\!\left(s\sqrt{B_1\sigma T\log(2d)}\right)$
+& Thm.~\ref{thm:gfcube} \\
+
+hypercube
+& \textbf{phased}
+& $\tO\!\left((s^2\sigma+s\|\theta\|_1)\log(2d)\,\mathrm{polylog}\,T\right)$
+& Thm.~\ref{thm:cube} \\
+
+ball
+& single commit
+& $\tO\!\left(s^{2/3}d^{1/3}(\sigma^2B_2)^{1/3}T^{1/3}
+ +s\sqrt d\,\sigma\right)$
+& Thm.~\ref{thm:gfsphere} \\
+
+ball
+& \textbf{phased}
+& $\tO\!\left((s\sqrt d\,\sigma+s\|\theta\|_2\log(2d))\,\mathrm{polylog}\,T\right)$
+& Thm.~\ref{prop:horizonfree} \\
+
+hypercube
+& staged lower bound
+& $\Omega(s\sigma)$
+& Thm.~\ref{thm:cubereglb} \\
+
+ball
+& staged lower bound
+& $\Omega(\sqrt d\,\sigma)$
+& Thm.~\ref{thm:reglb} \\
+\bottomrule
+\end{tabular}
+\caption{Regret bounds under each paper's assumptions. The last six rows are ours. Appendix references point to the companion technical appendix. $\tO$ suppresses logarithmic factors. We display the horizon dependence separately. $C_{\min}$ and $H_*^2$ describe exploration designs and $R_{\max}$ bounds mean rewards. The classical exploration bounds use sub-Gaussian noise with the cited normalizations. Single-commit rates use $B_1\ge\|\theta\|_1$ and $B_2\asymp\|\theta\|_2$ and omit additive query floors (Appendix~\ref{app:singlecommit}). Section~\ref{sec:lower} specifies the lower-bound regimes.}
+\label{tab:rates}
+\end{table*}
+
+\paragraph{Related Work.} Early quantum algorithms for best-arm identification allow queries in superposition over arms~\citep{Casale2020,WYLC2021}. Using a separate reward oracle for each action, \citet{WanEtAl2022} obtain polylogarithmic regret for multi-armed and stochastic linear bandits. Subsequent work covers heavy-tailed rewards~\citep{WGAW2023}, kernelized bandits~\citep{Hikima2024}, and non-stationary bandits under a variation budget~\citep{Hu2027Variation}. In quantum-state bandits, learners choose observables to measure on an unknown quantum state~\citep{LHT2022}.
+
+Q-Lasso-OFU is a two-phase quantum algorithm for sparse linear bandits with logarithmic dependence on $d$~\citep{Hu2026Sparse}. Once $T$ exceeds the identification time, its cumulative regret bound is independent of $T$ but depends on a positive lower bound on nonzero coefficient magnitudes. We progressively lower the detection threshold and control regret from unresolved coordinates without this assumption.
+
+Classical methods use confidence sets~\citep{AYPS2012} or sparse regression. In the data-poor regime, ESTC combines optimized exploration with Lasso before committing to an action~\citep{HLW2020}. PopArt improves geometry-dependent bounds through sparse regression and experimental design~\citep{PopArt2022}. \citet{LCS2015} give sparsity-adaptive guarantees on the hypercube. Other approaches include Bayesian information-directed sampling~\citep{HLD2021} and contextual Thresholded Lasso, which achieves logarithmic regret in $T$ under a margin condition~\citep{Ariu2022}.
+
+For support identification, we adapt binary splitting~\citep{Hwang1972}, selecting pools classically and estimating signed sums with QME. Quantum group testing permits coherent OR queries over subsets~\citep{AM2014,Belovs2015}. For local exploration on the unit sphere, \citet{LT2024} obtain polylogarithmic minimax regret when the noise scale vanishes near the optimum. Our ball algorithm uses QME for local refinement with bounded, potentially nonvanishing reward variance.
+
+\section{System Model}\label{sec:setup}
+
+We consider a stochastic linear bandit with a compact action set $\cA\subseteq\R^d$ and an unknown parameter $\theta\in\R^d$. Each action $x\in\cA$ has mean reward $\langle x,\theta\rangle$. Let $x_t\in\cA$ denote the action used at the $t$-th oracle query, and let $x^\star\in\arg\max_{x\in\cA}\langle x,\theta\rangle$ be an optimal action. Define the regret of action $x$ as ${\Delta(x)=\langle x^\star-x,\theta\rangle}$. Our goal is to minimize the expected cumulative regret $\Reg(T)=\E\left[\sum_{t=1}^T\Delta(x_t)\right]$.
+
+\begin{assumption}\label{ass:model}
+The parameter $\theta$ is $s$-sparse, meaning that its support $S=\supp(\theta)$ satisfies $|S|\le s$ for $1\le s\le d$. For every action $x\in\cA$, its reward has mean $\langle x,\theta\rangle$ and variance at most $\sigma^2$, where $\sigma>0$ is known.
+\end{assumption}
+
+Following \citet{WanEtAl2022}, we associate a quantum reward oracle with each action.
+
+\begin{assumption}\label{ass:oracle}
+For each classically chosen action $x\in\cA$, the learner has access to a unitary $U_x$ encoding its reward distribution via
+\[
+U_x|0\rangle=\sum_\omega\sqrt{p_x(\omega)}\,|\omega\rangle|y_x(\omega)\rangle,
+\]
+where $p_x(\omega)$ is the probability of outcome $\omega$ and $y_x(\omega)\in\R$ is its reward. The learner can also apply $U_x^\dagger$ and controlled versions of both operations. Measuring the reward register of $U_x|0\rangle$ gives a classical reward sample.
+\end{assumption}
+
+% Queue the overview so that it appears with Section 3 in the two-column layout.
+\begin{figure*}[t]
+\centering
+
+\includegraphics[width=\textwidth]{Figures/signed-pool.pdf}
+
+\caption{Signed pooling and refinement. (a) A random sign pattern exposes a large coefficient with probability at least $1/2$. (b) The search splits surviving blocks down to singletons. One path is shown in detail. (c) At a per-query gap of order $\varepsilon$, QME cancels the precision dependence of the leading test cost. The schematic omits geometry, sparsity and confidence factors.}
+\label{fig:overview}
+\end{figure*}
+
+The reward oracle in Assumption~\ref{ass:oracle} can be realized through efficient state preparation and coherent simulation of the reward-generating process, including the required inverse and controlled operations. Access to classical reward samples alone is insufficient.
+
+One example is online portfolio selection~\citep{LiHoi2014}, where a stochastic market simulator can generate asset returns and evaluate the reward of a chosen portfolio, while the mean return vector remains unknown to the learner. Our framework also applies to settings where rewards are generated directly by a quantum system or simulator. For example, in experiments motivated by quantum~control \mbox{\citep{Baum2021}}, the learner may select a measurement whose expected outcome is linear in the chosen action~\citep{LHT2022}. Appendix~\ref{app:implementation} describes both constructions and their assumptions.
+
+Each forward, inverse, controlled or padding call at $x$ counts as one round and incurs regret $\Delta(x)$. Thus $q$ oracle calls to estimate the mean at $x$ incur regret $q\Delta(x)$. If the budget expires during estimation, all executed calls count and no estimate is returned. Under Assumptions~\ref{ass:model}--\ref{ass:oracle}, quantum mean estimation (QME) gives the following guarantee.
+
+\begin{theorem}[Quantum mean estimation, \citealp{KO2023}]\label{thm:qmc}
+There is an absolute constant $\Cq$ such that, for every $x\in\cA$, $\varepsilon>0$ and $0<\delta<1/2$, a procedure $\mathrm{QME}(x,\varepsilon,\delta)$ with coherent access to $U_x$ returns an estimate $\hat\mu$ satisfying
+\[
+\Prob\bigl[|\hat\mu-\langle x,\theta\rangle|>\varepsilon\bigr]\le\delta
+\]
+using exactly $\left\lceil\Cq\max\{1,\sigma/\varepsilon\}\log(1/\delta)\right\rceil$ oracle calls after padding any unused calls at the same action $x$.
+\end{theorem}
+
+We study the hypercube $\cA=B_\infty^d=[-1,1]^d$ and the Euclidean ball $\cA=B_2^d=\{x\in\R^d:\|x\|_2\le1\}$. For $d\ge2$, the cube has flat faces and nonsmooth corners, and the ball has a smooth boundary. On the cube, $x^\star=\sign(\theta)$ achieves the optimal mean reward $\|\theta\|_1$. Knowing the signs of the nonzero coordinates suffices because coordinates with $\theta_i=0$ do not affect the mean reward. On the ball, the optimal direction also depends on the relative magnitudes of the nonzero coordinates. For $\theta\ne0$, the optimal action ${x^\star=\theta/\|\theta\|_2}$ has mean reward $\|\theta\|_2$.\footnote{Our ball algorithms play only on the boundary sphere $\mathbb S^{d-1}$, which always contains an optimal action. Their regret guarantees therefore extend to $B_2^d$. The lower bounds allow actions throughout $B_2^d$.}
+
+\section{Signed-Pool Bisection and Identification}\label{sec:detect}
+
+In both geometries, we use bisection to locate large coefficients of $\theta$. Given a target resolution $\varepsilon>0$, we seek to identify every coordinate $i$ with $|\theta_i|>\varepsilon$, estimate its value and recover its sign.
+
+For a nonempty block $P\subseteq[d]$ and signs $\zeta\in\{\pm1\}^P$, define the signed pool $v=\zeta\odot\mathbf1_P$, where $\odot$ denotes coordinatewise multiplication and $v$ is zero outside $P$. The action $x=\rho(P)v$ has mean $\rho(P)\sum_{i\in P}\zeta_i\theta_i$, where $\rho(P)=1$ on the cube and $\rho(P)=|P|^{-1/2}$ on the ball. Random signs prevent systematic cancellation within a pool.
+
+\begin{lemma}\label{lem:signanti}
+Let $a_P=\max_{i\in P}|\theta_i|$ and let $\zeta$ be selected uniformly from $\{\pm1\}^P$. Then $\Prob\bigl(\bigl|\sum_{i\in P}\zeta_i\theta_i\bigr|\ge a_P\bigr)\ge1/2$.
+\end{lemma}
+The proof appears in Appendix~\ref{app:identification}.
+
+\begin{algorithm}[htb]
+\caption{\textsc{Test}$(P,\varepsilon,\delta)$}\label{alg:test}
+\begin{algorithmic}[1]
+\State $R\gets\lceil\log_2(2/\delta)\rceil$, $\rho\gets\rho(P)$
+\For{$r=1,\ldots,R$}
+\State Draw fresh $\zeta^{(r)}\sim\mathrm{Unif}\{\pm1\}^P$
+\State $\hat\mu_r\gets\mathrm{QME}(\rho\zeta^{(r)}\odot\mathbf1_P,\rho\varepsilon/4,\delta/(2R))$
+\EndFor
+\State \Return \textsc{NonEmpty} if $\max_r|\hat\mu_r|>\rho\varepsilon/2$, else \textsc{Empty}
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[htb]
+\caption{\textsc{SignedPoolBisection}$(\varepsilon,\delta)$}\label{alg:bisect}
+\begin{algorithmic}[1]
+\State queue $\gets\{[d]\}$, $\hat S\gets\emptyset$, $m\gets0$ if standalone
+\While{queue is nonempty}
+\State Pop $P$, $m\gets m+1$, $\delta_m\gets\delta/(2m^2)$
+\If{$|P|\ge2$}
+\If{$\textsc{Test}(P,\varepsilon,\delta_m)=\textsc{NonEmpty}$}
+\State Enqueue both balanced halves of $P$
+\EndIf
+\Else
+\State $P=\{i\}$, $\hat\theta_i\gets\mathrm{QME}(e_i,\varepsilon/4,\delta_m)$
+\If{$|\hat\theta_i|>\varepsilon/2$}
+\State $\hat S\gets\hat S\cup\{i\}$
+\EndIf
+\EndIf
+\EndWhile
+\State \Return $(\hat S,\hat\theta_{\hat S})$
+\end{algorithmic}
+\end{algorithm}
+
+Algorithm~\ref{alg:test} draws $R$ independent sign patterns. If $a_P>\varepsilon$, Lemma~\ref{lem:signanti} implies that the probability that all $R$ signed sums have magnitude at most
+$\varepsilon$ is at most $2^{-R}\le\delta/2$. With probability at least $1-\delta/2$, all QME estimates have error at most $\rho(P)\varepsilon/4$. Thus, with probability at least $1-\delta$,
+\textsc{Empty} implies $a_P\le\varepsilon$, while \textsc{NonEmpty} implies $P\cap S\ne\emptyset$.
+The test requires $O(\max\{1,\sigma/(\rho(P)\varepsilon)\}\log^2(2/\delta))$ queries (Lemma~\ref{lem:test}).
+
+Algorithm~\ref{alg:bisect} splits surviving blocks and estimates singletons directly (Figure~\ref{fig:overview}). Each pool test or singleton estimate counts as one statistical operation. We assign the $m$th operation a failure probability $\delta_m=\delta/(2m^2)$, so that $\sum_{m\ge1}\delta_m<\delta$. A standalone search initializes $m=0$. A nested search initializes its own queue and output set but continues the caller's counter.
+
+\begin{theorem}\label{thm:bisect}
+For either geometry under Assumptions~\ref{ass:model}--\ref{ass:oracle}, a standalone run of Algorithm~\ref{alg:bisect} with $0<\delta<1$ satisfies the following with probability at least $1-\delta$.
+(a) $\hat S\subseteq S$, and for every $i\in\hat S$, $\sign(\hat\theta_i)=\sign(\theta_i)$ and $|\hat\theta_i-\theta_i|\le\varepsilon/4$.
+(b) Each $i\notin\hat S$ has $|\theta_i|\le\varepsilon$.
+(c) At most $1+2s\lceil\log_2 d\rceil$ operations are executed.
+(d) For $\varepsilon\le\sigma$, the query count is
+\[
+ O\!\left(\frac{\sigma}{\varepsilon}\log^2\!\frac{2s\log(2d)}{\delta}\right)
+ \begin{cases}
+ s\log(2d)&\text{on the cube},\\
+ \sqrt{sd}&\text{on the ball}.
+ \end{cases}
+\]
+\end{theorem}
+
+On the event in Theorem~\ref{thm:bisect}, every surviving block contains a nonzero coordinate. Since blocks at the same depth are disjoint, at most $s$ survive, so at most $2s$ nodes are tested at the next depth. This gives $O(s\log(2d))$ operations. On the cube, $\rho(P)=1$. On the ball, normalization increases the precision cost by a factor of $\sqrt{|P|}$. Summing these weights over all tested blocks gives $O(\sqrt{sd})$ (Appendix~\ref{app:identification}). The single-commit regret bounds in Table~\ref{tab:rates} grow polynomially in $T$ (Appendix~\ref{app:singlecommit}).
+
+Suppose estimating a mean to accuracy $\varepsilon$ incurs $O(\varepsilon)$ regret per query. At fine resolutions and fixed confidence, classical averaging uses $O(\sigma^2/\varepsilon^2)$ samples and incurs $O(\sigma^2/\varepsilon)$ regret. QME uses $\tO(\sigma/\varepsilon)$ queries and incurs $\tO(\sigma)$ regret. Sections~\ref{sec:cube} and~\ref{sec:polylog} construct probes that achieve this cancellation.
+
+\section{Adaptive Refinement on the Hypercube}\label{sec:cube}
+
+In phase $k$, \textsc{PhasedBisection} adapts the bisection scheme of Section~\ref{sec:detect} to search the unresolved set $U=[d]\setminus\hat S$ at threshold $\tau_k=\sigma2^{-k}$. The action $\hat x$ records the certified signs on $\hat S$ and is zero elsewhere. With correct signs, $\Delta(\hat x)$ equals the unresolved mass $M=\sum_{i\in U}|\theta_i|$. Each time we certify a sign, we immediately update $\hat x$ and reduce $M$.
+
+\begin{lemma}\label{lem:cubeprobe}
+For $P\subseteq U$ and $\zeta\in\{\pm1\}^P$, let $v=\zeta\odot\mathbf1_P$ and $Z=\sum_{i\in P}\zeta_i\theta_i$. With correct certificates, the actions $\hat x\pm v$ belong to $\{-1,0,1\}^d$ and satisfy
+\[
+\langle\hat x\pm v,\theta\rangle=\|\theta\|_1-M\pm Z,\quad \Delta(\hat x\pm v)=M\mp Z\le2M.
+\]
+\end{lemma}
+\begin{proof}
+The supports of $\hat x$ and $v$ are disjoint. Moreover, $\langle\hat x,\theta\rangle=\|\theta\|_1-M$ and $|Z|\le\sum_{i\in P}|\theta_i|\le M$.
+\end{proof}
+
+Both probes agree with $x^\star$ on every certified coordinate. The certified coordinates contribute $\|\theta\|_1-M$ to both mean rewards. Taking the difference cancels this common contribution and isolates the signed sum $Z$. From estimates $\hat\mu^\pm$ of the two means, we obtain $\widehat Z=(\hat\mu^+-\hat\mu^-)/2$. If both estimates are accurate to $\tau_k/8$, so is $\widehat Z$. No separate initialization is required because the symmetric probes remain valid at $\hat x=0$.
+
+For a nonsingleton pool $P$, \textsc{EstimatePoolTest} draws $R=\lceil\log_2(2/\delta_m)\rceil$ independent sign patterns. For each pattern, it estimates both means to accuracy $\tau_k/8$ with failure probability $\delta_m/(4R)$ per estimate. It retains $P$ if $\max_r|\widehat Z_r|>\tau_k/2$. For a singleton $P=\{i\}$, \textsc{CoordEstimate} uses the actions $\hat x\pm e_i$ with the same accuracy and failure probability $\delta_m/2$ per estimate (Appendix~\ref{app:hypercube}).
+
+\begin{algorithm}[htb]
+\caption{\textsc{PhasedBisection}$(T,\sigma,\delta)$}\label{alg:cubemain}
+\begin{algorithmic}[1]
+\State $\hat S\gets\emptyset$, $\hat x\gets0$, $m\gets0$
+\For{$k=0,1,2,\ldots$ while budget remains}
+  \State $\tau_k\gets\sigma2^{-k}$, queue $\gets\{[d]\setminus\hat S\}$
+  \If{$\hat S=[d]$} \State commit to $\hat x$ and stop searching \EndIf
+  \While{queue nonempty and budget remains}
+    \State pop $P$, $m\gets m+1$, $\delta_m\gets\delta/(2m^2)$
+    \If{$|P|\ge2$}
+      \State $z\gets\textsc{EstimatePoolTest}(\hat x,P,\tau_k,\delta_m)$
+      \If{$z=\text{\textsc{NonEmpty}}$} \State enqueue both halves \EndIf
+    \Else
+      \State Let $P=\{i\}$
+      \State $\hat\theta_i\gets\textsc{CoordEstimate}(\hat x,i,\tau_k,\delta_m)$
+      \If{$|\hat\theta_i|>3\tau_k/4$}
+        \State add $i$ to $\hat S$, $\hat x_i\gets\sign(\hat\theta_i)$
+      \EndIf
+    \EndIf
+  \EndWhile
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+The confidence schedule of Section~\ref{sec:detect} ensures that the guarantees of Lemma~\ref{lem:cubetest} hold simultaneously for all completed operations with probability at least $1-\delta$. On this event, every singleton estimate satisfying $|\hat\theta_i|>3\tau_k/4$ has the correct sign. For any unresolved coordinate $i$ with $|\theta_i|\ge\tau_k$, every pool containing $i$ passes the test. Thus, if phase $k$ completes, the search reaches $\{i\}$ and obtains $|\hat\theta_i|\ge7\tau_k/8$. The algorithm immediately records the sign in $\hat x$ and excludes $i$ from subsequent pools.
+
+After phase $k-1$, every unresolved coordinate has magnitude below $\tau_{k-1}$. Thus, for $k\ge1$, the unresolved mass satisfies $M\le s\tau_{k-1}=2s\tau_k$. Lemma~\ref{lem:cubeprobe} bounds the regret of each query by $4s\tau_k$. At threshold $\tau_k$, each operation incurs
+\[
+\underbrace{O(s\tau_k)}_{\text{regret per query}}\cdot\underbrace{\tO(\sigma/\tau_k)}_{\text{queries per operation}}=\tO(s\sigma).
+\]
+By the counting argument in Section~\ref{sec:detect}, each phase uses $O(s\log(2d))$ operations, giving $\tO(s^2\sigma\log(2d))$ regret per phase for $k\ge1$. A completed search of a nonempty unresolved set requires at least one QME call at accuracy $\tau_k/8$, which costs $\Omega(2^k)$ queries. Hence only $O(\log(2+T))$ phases can begin. In phase $0$, we have $M\le\|\theta\|_1$, so each query incurs at most $2\|\theta\|_1$ regret.
+
+\begin{theorem}\label{thm:cube}
+Suppose $\{-1,0,1\}^d\subseteq\cA\subseteq[-1,1]^d$ and Assumptions~\ref{ass:model}--\ref{ass:oracle} hold. Algorithm~\ref{alg:cubemain}, with $\delta=\min\{1/4,T^{-2}\}$, satisfies for every $T\ge1$
+\[
+\Reg(T)\le C s\log(2d)\log^2(2dT)
+\bigl(\|\theta\|_1+s\sigma\log(2+T)\bigr)
+\]
+for an absolute constant $C$ (Appendix~\ref{app:hypercube}).
+\end{theorem}
+
+\section{Adaptive Refinement on the Euclidean Ball}\label{sec:polylog}
+
+On the Euclidean ball, normalizing perturbed actions keeps them on the unit sphere but makes their mean rewards nonlinear in the perturbation. Small directional errors incur only quadratic regret. \textsc{PhasedDirectionRefinement} therefore estimates the optimal direction and then probes near the current estimate. The algorithm does not know $B=\|\theta\|_2$.
+
+Algorithm~\ref{alg:initialize} halves the resolution until a random signed probe passes the test. Starting at this resolution, it repeats bisection at finer scales until the estimated norm is at least twelve times the error bound. Each search resets its queue and output set but continues the counter $m$. Small $B$ can prolong initialization but limits regret per query to $2B$.
+
+\begin{algorithm}[htb]
+\caption{\textsc{InitializeBall}$(T,s,\sigma,\delta)$}\label{alg:initialize}
+\begin{algorithmic}[1]
+\State $\varepsilon_0\gets\sigma dT$
+\For{$j=0,1,\ldots$}
+  \State $\varepsilon\gets\varepsilon_0 2^{-j}$, $m\gets m+1$, $\delta_m\gets\delta/(2m^2)$
+  \For{$r=1,2$}
+    \State Draw fresh $\zeta^{(r)}\sim\mathrm{Unif}\{\pm1\}^d$, $u_r\gets\zeta^{(r)}/\sqrt d$
+    \State $\hat\mu_r\gets\mathrm{QME}(u_r,\varepsilon/(4\sqrt d),\delta_m/4)$
+  \EndFor
+  \If{$\max_r|\hat\mu_r|>3\varepsilon/(4\sqrt d)$}
+    \State $\bar\varepsilon\gets\varepsilon$ and break
+  \EndIf
+\EndFor
+\For{$j=0,1,\ldots$}
+  \State $\widetilde\varepsilon_j\gets\bar\varepsilon2^{-j}$
+  \State $(\hat S^{(j)},\hat\theta^{(j)})\gets$ bisection at $\widetilde\varepsilon_j$
+  \If{$\|\hat\theta^{(j)}\|_2\ge12\sqrt{2s}\,\widetilde\varepsilon_j$}
+    \State $J\gets j$ and break
+  \EndIf
+\EndFor
+\For{$r=1,2$}
+  \State $(\hat S_0,\hat\theta_0)\gets$ bisection at $\widetilde\varepsilon_J/2^r$
+\EndFor
+\State Set $\hat\theta_0$ to zero off $\hat S_0$, $\hat B\gets\|\hat\theta_0\|_2$
+\State \Return \textsc{Initialized}$(\hat S_0,\hat\theta_0,\hat B)$
+\end{algorithmic}
+\end{algorithm}
+
+On the joint accuracy event of probability at least $1-\delta$, each completed bisection gives $\|\hat\theta^{(j)}-\theta\|_2\le E_j:=\sqrt{2s}\,\widetilde\varepsilon_j$ after zero extension (Theorem~\ref{thm:bisect}(a)--(b)). At the stopping index $J$, the reverse triangle inequality gives $B\ge\|\hat\theta^{(J)}\|_2-E_J\ge11E_J$. Two further halvings give $E_J/4\le B/44$. If initialization completes and $B>0$,
+\begin{equation}\label{eq:init-contract-main}
+\begin{gathered}
+\varnothing\ne\hat S_0\subseteq S,\qquad \hat B=\|\hat\theta_0\|_2,\\
+\|\hat\theta_0-\theta\|_2\le B/44,\qquad |\hat B-B|\le B/44.
+\end{gathered}
+\end{equation}
+
+Initialization does not require exact support recovery. If the budget is exhausted before initialization completes, Algorithm~\ref{alg:initialize} returns \textsc{BudgetExhausted} without normalizing an unfinished estimate. When $B=0$, every query incurs zero regret. For $\delta=\min\{1/4,T^{-2}\}$, the expected regret of initialization, including truncated runs, is at most
+\begin{equation}\label{eq:init-regret-main}
+Cs\sqrt d\,\sigma\log^2(2dT)+CsB\log(2d)\log^3(2dT)
+\end{equation}
+for an absolute constant $C$ (Lemma~\ref{lem:initialization}, Appendix~\ref{app:initialization}).
+
+After initialization, phase $k$ of Algorithm~\ref{alg:pdr} searches for new coordinates and refines the current direction $\hat x_k$. For $B>0$, we maintain the following invariant on the joint accuracy event:
+\begin{equation}\label{eq:ball-invariant-main}
+\|\hat\theta_k-\theta\|_2\le B\rho_k/4,\qquad \rho_k=2^{-k}/11.
+\end{equation}
+Equation~\eqref{eq:init-contract-main} establishes the invariant at $k=0$. For $\hat x_k=\hat\theta_k/\|\hat\theta_k\|_2$, the identity $\Delta(\hat x_k)=\tfrac B2\|\hat x_k-\theta/B\|_2^2$ gives regret $O(B\rho_k^2)$. To refine the direction, we estimate the tangent component $P_\perp\theta=(I-\hat x_k\hat x_k^\top)\theta$ using symmetric normalized perturbations.
+
+\begin{lemma}\label{lem:probe}
+Let $\|\hat x\|_2=\|u\|_2=1$, write $a=\langle\hat x,\theta\rangle$, $c=\langle\hat x,u\rangle$, and $P_\perp=I-\hat x\hat x^\top$. For $0<\gamma\le1/4$, define
+\[
+x_{\pm\gamma}
+=\frac{\hat x\pm\gamma u}{\|\hat x\pm\gamma u\|_2},
+\qquad
+D_\gamma
+:=\frac{\langle x_\gamma,\theta\rangle-\langle x_{-\gamma},\theta\rangle}{2\gamma}.
+\]
+Then
+\[
+\bigl|D_\gamma-\langle u,P_\perp\theta\rangle\bigr|
+\le3\|\theta\|_2\gamma^2.
+\]
+\end{lemma}
+
+The $O(B\gamma^2)$ bias bound in Lemma~\ref{lem:probe} can exceed the accuracy required for detection and refinement. To reduce this bias, we expand $(1+2c\gamma+\gamma^2)^{-1/2}$ in powers of $\gamma$. In the symmetric difference, odd coefficients multiply $a$, while even coefficients multiply $\langle u,\theta\rangle$. The coefficients depend only on the known inner product $c$. Let $\beta_n(c)$ be the degree-$n$ Legendre polynomial evaluated at $-c$, and set
+\[
+P_\ell(c,z)=\sum_{j=0}^{\ell}\beta_{2j+1}(c)z^j,\quad Q_\ell(c,z)=\sum_{j=0}^{\ell}\beta_{2j}(c)z^j.
+\]
+Given estimates $\hat D_\gamma$ of $D_\gamma$ and $\hat a$ of $a$, compute
+\begin{equation}\label{eq:corrected-main}
+\widehat O^{(\ell)}_\gamma(u)=\frac{\hat D_\gamma-\hat a P_\ell(c,\gamma^2)}{Q_\ell(c,\gamma^2)}-\hat a c.
+\end{equation}
+
+\begin{lemma}\label{lem:probecorr}
+For any integer $\ell\ge0$, if $|\hat D_\gamma-D_\gamma|\le\eta$ and $0<\gamma\le1/8$, then, uniformly over $c\in[-1,1]$,
+\begin{equation}\label{eq:probecorrbound}
+\begin{split}
+|\widehat O^{(\ell)}_\gamma(u)-\langle u,P_\perp\theta\rangle|
+\le{}&\tfrac54\eta+3|a-\hat a|\gamma^2\\
+&+3B\gamma^{2\ell+2}.
+\end{split}
+\end{equation}
+When $c=0$, $P_\ell=0$ and the estimate is independent of $\hat a$.
+\end{lemma}
+
+To estimate $D_\gamma$ to accuracy $\eta$, \textsc{ProbeEstimate} estimates both action means to
+accuracy $\gamma\eta$ and splits the failure budget equally between the two estimates. This requires $\tO(1+\sigma/(\gamma\eta))$ queries (Appendix~\ref{app:sphere-probes}).
+
+In phase $k$, Algorithm~\ref{alg:pdr} searches the unresolved set $U_k=[d]\setminus\hat S_k$. For $P\subseteq U_k$ of size $r>1$, \textsc{ProbePoolTest} uses $u=\zeta\odot\mathbf1_P/\sqrt r$. Since $u$ and $\hat x_k$ have disjoint supports, $c=0$. The procedure adapts the signed-pool test of Algorithm~\ref{alg:test} using~\eqref{eq:corrected-main} with difference accuracy $\tau_k/(10\sqrt r)$ and threshold $\tau_k/(2\sqrt r)$ (Lemma~\ref{lem:pooltest}). For a singleton $P=\{i\}$, we use $u=e_i$ with difference accuracy $\tau_k/5$ and add $i$ to $D_k$ if $|\widehat O^{(\ell)}_{\gamma_k}(e_i)|\ge3\tau_k/4$. Each node increments $m$ and uses the next $\delta_m$. The proof of Lemma~\ref{lem:ballphase} shows that the singleton error is strictly below $\tau_k/4$. On the joint accuracy event, completed detection finds every unresolved coordinate $i$ with $|\theta_i|\ge\tau_k$ and ensures $D_k\subseteq S$.
+
+For each $i\in\hat S_{k+1}=\hat S_k\cup D_k$, we reconstruct $\theta_i=\langle e_i,P_\perp\theta\rangle+(\hat x_k)_i a_k$ using a shared estimate $\hat a_k$ of $a_k=\langle\hat x_k,\theta\rangle$. With $\eta=\tau_k/5$, the difference error contributes at most $5\eta/4=\tau_k/4$. Estimating $a_k$ contributes at most $(1+3\gamma_k^2)\tau_k/2$ and the series tail at most $\tau_k/(8\sqrt d)$. All coordinate errors, including those on missed entries, are at most $\tau_k$. Since $\hat S_{k+1}\subseteq S$, we have $\|\hat\theta_{k+1}-\theta\|_2\le\sqrt{s}\tau_k\le B\rho_{k+1}/4$, restoring~\eqref{eq:ball-invariant-main}.
+
+\begin{algorithm}[htb]
+\caption{\textsc{PhasedDirectionRefinement}$(T,s,\sigma,\delta)$}\label{alg:pdr}
+\begin{algorithmic}[1]
+\State $m\gets0$, run \textsc{InitializeBall}$(T,s,\sigma,\delta)$
+\If{\textsc{BudgetExhausted}} \State stop \EndIf
+\State Receive $(\hat S_0,\hat\theta_0,\hat B)$, $\rho_0\gets1/11$
+\If{$\|\hat\theta_0\|_2=0$} \State commit to $e_1$ and stop searching \EndIf
+\State $\hat x_0\gets\hat\theta_0/\hat B$, $\ell\gets\lceil\log_2(sd)\rceil+4$
+\For{$k=0,1,2,\ldots$ while budget remains}
+  \State $\rho_k\gets2^{-k}\rho_0$, $\gamma_k\gets\rho_k/8$, $\tau_k\gets\hat B\rho_k/(16\sqrt{2s})$
+  \State $U_k\gets[d]\setminus\hat S_k$, $D_k\gets\emptyset$
+  \If{$U_k\ne\emptyset$}
+    \State Bisect $U_k$ as above to obtain $D_k$
+  \EndIf
+  \State $\hat S_{k+1}\gets\hat S_k\cup D_k$
+  \State $m\gets m+1$, $\delta_m\gets\delta/(2m^2)$
+  \State $\hat a_k\gets\mathrm{QME}(\hat x_k,\tau_k/2,\delta_m)$
+  \For{$i\in\hat S_{k+1}$}
+    \State $m\gets m+1$, $\delta_m\gets\delta/(2m^2)$
+    \State Estimate $D_{\gamma_k}(e_i)$ at precision $\tau_k/5$ with $\delta_m$
+    \State $\hat\theta_{k+1,i}\gets\widehat O^{(\ell)}_{\gamma_k}(e_i)+(\hat x_k)_i\hat a_k$
+  \EndFor
+  \State Set other coordinates to zero
+  \If{$\|\hat\theta_{k+1}\|_2=0$} \State commit to $\hat x_k$ and stop searching \EndIf
+  \State $\hat x_{k+1}\gets\hat\theta_{k+1}/\|\hat\theta_{k+1}\|_2$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+On the joint accuracy event, each phase-$k$ query incurs $O(B\rho_k^2)$ regret. Since $\gamma_k\asymp\rho_k$ and $\tau_k\asymp B\rho_k/\sqrt{s}$, the precision-dependent query cost per coordinate probe is $\tO(\sigma\sqrt s/(B\rho_k^2))$. Summing pool weights as in Theorem~\ref{thm:bisect} gives $\tO(s\sqrt d\,\sigma/(B\rho_k^2))$ for detection. The same bound covers refinement and the shared mean estimate since $s\le d$. The quadratic decrease in per-query regret offsets this cost. Including the unit-query floor gives $\tO(s\sqrt d\,\sigma+sB\rho_k^2)$ regret per phase.
+
+Each completed phase includes a coordinate probe requiring $\Omega(\sigma4^k/B)$ queries, so at most $O(\log(2+TB/\sigma))$ phases can begin. Since $\sum_{k\ge0}\rho_k^2=O(1)$, summing the phase bounds and adding the initialization regret in~\eqref{eq:init-regret-main} gives the following result (Appendix~\ref{app:proof-sphere}).
+
+\begin{theorem}\label{prop:horizonfree}
+Under Assumptions~\ref{ass:model}--\ref{ass:oracle}, Algorithm~\ref{alg:pdr} with $\delta=\min\{1/4,T^{-2}\}$ satisfies, on both $\mathbb S^{d-1}$ and $B_2^d$, for every $T\ge1$,
+\[
+\begin{aligned}
+\Reg(T)\le{}&Cs\sqrt d\,\sigma\log^2(2dT)\log\!\left(2+\frac{TB}{\sigma}\right)\\
+&+Cs\log(2d)B\log^3(2dT),
+\end{aligned}
+\]
+for an absolute constant $C$.
+\end{theorem}
+
+\section{Lower Bounds}\label{sec:lower}
+
+We derive regret lower bounds in $d$ and $s$ for \emph{staged learners} under the canonical Gaussian oracle (Assumption~\ref{ass:canonical}). At each stage, classical history and private randomness determine the action and query count. The learner queries that action coherently on fresh registers with $\theta$-independent gates between calls and retains only classical measurement outcomes. Each QME call in our algorithms is one stage.
+
+The quantum hybrid argument~\citep{BBBV1997} compares $\theta$ and $\theta'$ by replacing one oracle call at a time. The reward law alone does not specify the oracle on arbitrary inputs, so we fix the full unitary. Each replacement at $x$ changes the state by at most $O(|\langle x,\theta-\theta'\rangle|/\sigma)$. We bound how well the learner can distinguish the instances by summing these changes within stages and comparing the resulting classical histories (Appendix~\ref{app:lower}).
+
+On the ball, $\|x_t\|_1\le\sqrt d$, so under $\theta=0$ some coordinate $i$ satisfies $\sum_{t=1}^T\E_0|x_{t,i}|\le T/\sqrt d$. Identifying the support at resolution $\varepsilon$ with probability at least $2/3$ requires distinguishing $0$ from $2\varepsilon e_i$. The hybrid argument thus gives a query lower bound of $\Omega(\sqrt d\,\sigma/\varepsilon)$ (Theorem~\ref{thm:lbball}).
+
+To bound worst-case expected regret, we account for the loss from informative queries. On the cube, regret is additive across coordinates. Comparing instances that differ in one of $s$ unknown signs and summing over coordinates gives the lower bound $\Omega(s\min\{\sigma,T\mu\})$ for $\|\theta\|_\infty=\mu>0$ (Theorem~\ref{thm:cubereglb}). On the ball, we perturb a fixed direction along an unknown orthogonal coordinate. The original optimal action has the same mean in both instances. Probing other directions to distinguish them incurs regret on the original instance. For $s\ge2$, sufficiently large $d$ and $\mu\le\|\theta\|_2\le2\mu$, the lower bound is $\Omega(\min\{\sqrt d\,\sigma,T\mu\})$ (Theorem~\ref{thm:reglb}).
+
+For sufficiently large $T$, the lower bounds are $\Omega(s\sigma)$ on the cube and $\Omega(\sqrt d\,\sigma)$ on the ball (Table~\ref{tab:rates}). At fixed sparsity and signal scale, they match the upper bounds in $d$ up to logarithms. A factor-$s$ gap remains in both geometries.
+
+\section{Numerical Experiments}\label{sec:experiments}
+
+We study how cumulative regret varies with the number of queries, sparsity and dimension. Figure~\ref{fig:regret-comparison} compares \textsc{PhasedBisection} (PB) on the hypercube and \textsc{PhasedDirectionRefinement} (PDR) on the ball with the classical policies ESTC~\citep{HLW2020} and Warm-PopArt~\citep{PopArt2022}. We separately test how gate noise affects mean estimation.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{Figures/combined-regret-scale.pdf}
+\caption{Mean cumulative regret over 30 paired trials per setting. Bands and error bars span $\pm1$ sample standard deviation. Panels (a) and (d) track runs with a fixed budget of $10^{16}$ queries and include linear-scale insets. Panels (b), (c), (e) and (f) show terminal regret with dashed reference curves $s^2$, $\log d$, $s$ and $\sqrt d$, respectively, scaled to the first PB or PDR mean in each panel.}
+\label{fig:regret-comparison}
+\end{figure*}
+
+\paragraph{Protocol.} We sample $s$ coordinates uniformly without replacement, draw independent signs and randomly assign geometrically spaced magnitudes spanning a factor of two for $s>1$. Setting $\|\theta\|_1=1$ on the cube and $\|\theta\|_2=1$ on the ball fixes the optimal mean reward at one. For $\mu=x^\top\theta$, the reward $Y\in\{-2,2\}$ satisfies $\Pr(Y=2\mid x)=(\mu+2)/4$. Hence $\E[Y\mid x]=\mu$ and $\operatorname{Var}(Y\mid x)=4-\mu^2\le4$, so we set $\sigma=2$.
+
+Within each trial, policies share an instance and receive independent feedback. At $(d,s)=(64,2)$, the three studies use independent draws within each geometry. ESTC fits a Lasso estimate after exploration. Warm-PopArt uses two exploration blocks, the first for a pilot estimate.
+
+Our initial simulations modeled only the accuracy and query budget of Theorem~\ref{thm:qmc}. In the regret experiments, PB and PDR use quantum amplitude estimation (QAE)~\citep{Brassard2002} to estimate $\Pr(Y=2\mid x)$ and hence the reward mean. We sample from the full ideal QAE measurement distribution. The median of $R$ independent estimates with $M$ phase bins costs $R(2M-1)$ calls. For tolerances of at least $2$, we return zero without queries. Each oracle call or classical sample at $x$ costs one round and incurs $\Delta(x)$. PB and PDR use fixed $\delta=0.01$, whereas the regret bounds use horizon-dependent confidence (Appendix~\ref{app:experiments}).
+
+\paragraph{Regret over time.} At $d=64$ and $s=2$, PB's regret plateaued after about $10^8$ queries (Figure~\ref{fig:regret-comparison}(a)). By phase 3, PB had identified the signs of all nonzero coordinates in every trial. Later probes varied only coordinates with zero coefficients and earned the optimal mean. Mean terminal regret was $6.71\times10^7$ for PB, $2.49\times10^{11}$ for ESTC and $1.01\times10^{12}$ for Warm-PopArt.
+
+On the ball, PDR's regret continued to grow slowly after initialization (Figure~\ref{fig:regret-comparison}(d)). Initialization accounted for $96.69\%$ of PDR's mean terminal regret of $7.91\times10^9$. ESTC and Warm-PopArt incurred $3.99\times10^{12}$ and $4.05\times10^{12}$, respectively. Across seven complete refinement phases, the query count roughly quadrupled per phase while regret per query fell by a factor of four. Regret per phase thus remained nearly constant, consistent with our analysis (Figure~\ref{fig:pdr-phases}).
+
+\paragraph{Sparsity and dimension.} At $d=64$, increasing $s$ from 1 to 8 multiplied mean terminal regret by $45.03$ for PB and $6.05$ for PDR, consistent with the stronger sparsity dependence of the cube bound.
+
+At $s=2$, increasing $d$ from 16 to 256 raised regret by factors of $2.76$ for PB and $6.16$ for PDR. Each doubling of $d$ added nearly the same amount to PB's regret, consistent with logarithmic growth. For PDR, initialization accounted for $97.46\%$ of the increase and found the full support in all 300 runs, leaving late discovery of weak coordinates untested.
+
+\paragraph{Circuit accuracy.} We simulated compiled QAE circuits with a single-qubit reward source (Appendix~\ref{app:circuits}). For accuracy and failure targets $(0.50,0.10)$, we used 7 qubits and 889 source calls per estimate. For $(0.25,0.01)$, we used 8 qubits and 3,825 calls. Without gate noise, all 12,000 medians met their tolerances. For the tighter targets at $\mu=-0.5$, we set the depolarizing parameters to $1\%$ per two-qubit gate and $0.1\%$ per one-qubit gate. The observed failure rate fell from $71.85\%$ for individual estimates to $28.7\%$ for medians of 15 ($574/2{,}000$), above the $1\%$ target. Misses occurred in both tails, but the median fails only if at least eight fall in the same tail. We did not measure regret under gate noise.
+
+\paragraph{Implementation cost.} The reward simulator in Appendix~\ref{app:implementation} requires coherent seed preparation and reversible reward evaluation. Gate count, circuit depth and arithmetic precision affect whether fewer queries reduce runtime.
+
+\section{Conclusion}\label{sec:discussion}
+
+Our quantum algorithms for sparse linear bandits achieve polylogarithmic expected regret in $T$ without assuming a minimum signal strength or reward gap. Refining the current action reduces regret per query, offsetting the additional queries required for more precise pooled tests. For fixed sparsity and signal norm, the regret bounds grow polylogarithmically in $d$ on the hypercube and as $\sqrt d$ up to logarithmic factors on the Euclidean ball. Our staged lower bounds establish near-optimal dimension dependence in the regimes considered. Closing the factor-$s$ gap and quantifying the cost of coherent reward access remain open problems.
+
+\section*{Acknowledgments}
+This work has been supported in part by NSF grant 2128659.
+
+\bibliography{references_latest}
+\ifdefined\QSLBFull
+  \QSLBFull
+\fi
+\end{document}

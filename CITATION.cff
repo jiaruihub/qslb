@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use this implementation or the released results, please cite the accompanying paper and identify software version 2.1.0."
+type: software
+title: "Sparse Quantum Linear Bandits with Polylogarithmic Regret"
+version: "2.1.0"
+authors:
+  - family-names: Hu
+    given-names: Jiarui
+  - family-names: Chen
+    given-names: Wenzhi
+  - family-names: Chen
+    given-names: Lijun
+keywords:
+  - linear bandits
+  - sparsity
+  - quantum amplitude estimation
+  - regret
+repository-code: "https://github.com/jiaruihub/qslb"
+license: MIT
+preferred-citation:
+  type: conference-paper
+  title: "Sparse Quantum Linear Bandits with Polylogarithmic Regret"
+  authors:
+    - family-names: Hu
+      given-names: Jiarui
+    - family-names: Chen
+      given-names: Wenzhi
+    - family-names: Chen
+      given-names: Lijun
+  collection-title: "Proceedings of the AAAI Conference on Artificial Intelligence"
+  year: 2027
+  url: "https://jiaruihub.github.io/qslb/full.pdf"

@@ -27,8 +27,8 @@
 \makeatletter\let\XRsavedbibcite\bibcite\let\bibcite\@gobbletwo
 % Begin cross-document labels
 % Prefer the paired build. The checked values below also support building this source alone.
-\IfFileExists{AnonymousSubmission2027_latest.aux}{%
-  \externaldocument{AnonymousSubmission2027_latest}%
+\IfFileExists{qslb-camera-ready.aux}{%
+  \externaldocument{qslb-camera-ready}%
 }{%
   \newlabel{ass:model}{{2.1}{}}%
   \newlabel{ass:oracle}{{2.2}{}}%
@@ -1227,9 +1227,9 @@ Let $\theta=\theta_S+h$, with $|S|\le s$, $\supp(h)\subseteq S^c$ and $\|h\|_1\l
 Determine the query complexity of estimating an $s$-sparse vector to a prescribed $\ell_2$ error from a specified family of staged pooled reward oracles. Coordinate-threshold guarantees and vector-norm guarantees must be distinguished: an entrywise threshold $\varepsilon$ permits undetected $\ell_2$ mass of order $\sqrt s\,\varepsilon$. A sharper vector-estimation primitive could improve the support/refinement tradeoff, provided its informative queries can also be implemented at low regret.
 \end{openproblem}
 
-\input{experimental_appendix}
+\input{qslb-experimental-appendix}
 
 % The full paper has one bibliography for both parts.
 \ifdefined\QSLBFull\endinput\fi
-\bibliography{references_latest}
+\bibliography{qslb-references}
 \end{document}

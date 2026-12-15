@@ -28,5 +28,4 @@ Thumbs.db
 /manuscript/*.fdb_latexmk
 /manuscript/*.fls
 /manuscript/*.synctex.gz
-/manuscript/full.pdf
-/manuscript/*_latest.pdf
+/manuscript/qslb-*.pdf
